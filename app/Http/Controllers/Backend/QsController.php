@@ -33,11 +33,9 @@ class QsController extends Controller {
             $oldestBatch->update(['pending_since' => Carbon::now()]);
             $oldestBatch->load(['wiki', 'wiki.wikiQueryserviceNamespace']);
 
-            // queryservice-updater reads from MediaWiki directly
-            // platform-nginx is bypassed, which does not serve suspended wikis
             $oldestBatch->setAttribute(
-                'mediawiki_backend_host',
-                $this->getMediaWikiBackendHost($mwHostResolver, $oldestBatch)
+                'mediawiki_api_host',
+                $this->getMediaWikiApiHost($mwHostResolver, $oldestBatch)
             );
 
             return response([$oldestBatch]);
@@ -45,15 +43,15 @@ class QsController extends Controller {
 
     }
 
-    private function getMediaWikiBackendHost(MediaWikiHostResolver $mwHostResolver, QsBatch $batch): ?string {
+    private function getMediaWikiApiHost(MediaWikiHostResolver $mwHostResolver, QsBatch $batch): ?string {
         try {
             // Resolving by domain avoids exposing wikiDb credentials in the response
-            return $mwHostResolver->getBackendHostForDomain($batch->wiki->domain);
+            return $mwHostResolver->getHostsForDomain($batch->wiki->domain)['api'];
         } catch (UnknownDBVersionException|UnknownWikiDomainException $e) {
-            Log::warning('Unable to resolve the MediaWiki backend host for queryservice batch ' . $batch->id . ': ' . $e->getMessage());
+            Log::warning('Unable to resolve the MediaWiki API host for queryservice batch ' . $batch->id . ': ' . $e->getMessage());
 
             // Keep an unknown host from blocking the queue by returning null
-            // allowing the batch to proceed without a resolved backend host
+            // allowing the batch to proceed without a resolved API host
             return null;
         }
     }
