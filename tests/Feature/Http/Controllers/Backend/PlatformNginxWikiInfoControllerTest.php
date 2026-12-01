@@ -55,6 +55,11 @@ class PlatformNginxWikiInfoControllerTest extends TestCase {
             ->assertStatus(404);
     }
 
+    public function testLegacyWikiHostsEndpointIsRemoved() {
+        $this->get('/backend/getWikiHostsForDomain?domain=test.wikibase.cloud')
+            ->assertStatus(404);
+    }
+
     public function testUnknownDbVersion() {
         $this->createWiki('test.wikibase.cloud', 'unknownVersion');
 
