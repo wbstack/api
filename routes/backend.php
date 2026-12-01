@@ -12,6 +12,8 @@ use Illuminate\Routing\Router;
 
 // GET
 $router->get('healthz', fn () => "It's Alive");
+// widar, quickstatements and cradle still use this endpoint for OAuth. Keep it until they migrate
+// DO NOT add new dependencies on this legacy endpoint.
 $router->get('getWikiHostsForDomain', ['uses' => 'MediaWikiHostsController@getWikiHostsForDomain']);
 // PUT
 $router->put('setWikiReadOnly', ['uses' => 'WikiReadOnlyController@setWikiReadOnly']);
