@@ -59,14 +59,15 @@ class QsControllerTest extends TestCase {
         $this->assertNotNull($response->json()[0]['pending_since']);
     }
 
-    public function testGetOldestBatchIncludesMediaWikiBackendHost(): void {
+    public function testGetOldestBatchIncludesMediaWikiApiHost(): void {
         $wiki = Wiki::factory()->create(['id' => 99, 'domain' => 'test.wikibase.cloud']);
         WikiDb::factory()->create(['wiki_id' => $wiki->id, 'version' => 'mw1.43-wbs2']);
         QsBatch::factory()->create(['id' => 1, 'done' => 0, 'wiki_id' => 99, 'entityIds' => 'a,b']);
 
         $this->json('GET', $this->route . '/getBatches')
             ->assertStatus(200)
-            ->assertJsonPath('0.mediawiki_backend_host', 'mediawiki-143-app-backend.default.svc.cluster.local')
+            ->assertJsonPath('0.mediawiki_api_host', 'mediawiki-143-app-api.default.svc.cluster.local')
+            ->assertJsonMissingPath('0.mediawiki_backend_host')
             ->assertJsonMissingPath('0.wiki.wiki_db');
     }
 
@@ -78,7 +79,7 @@ class QsControllerTest extends TestCase {
         $this->json('GET', $this->route . '/getBatches')
             ->assertStatus(200)
             ->assertJsonPath('0.id', 1)
-            ->assertJsonPath('0.mediawiki_backend_host', null);
+            ->assertJsonPath('0.mediawiki_api_host', null);
 
         $this->assertNotNull(QsBatch::where('id', 1)->first()->pending_since);
     }
