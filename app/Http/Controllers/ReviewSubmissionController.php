@@ -100,6 +100,44 @@ class ReviewSubmissionController extends Controller {
     }
 
     /**
+     * Pick up a submitted review submission for review.
+     *
+     * @return JsonResource<ReviewSubmission>
+     */
+    public function review(Request $request, ReviewSubmission $review_submission): JsonResource {
+        // Some fancy helper from Laravel to abort the request unless a condition is true.
+        // See: https://laravel.com/php/docs/11.x/helpers#method-abort-unless
+        abort_unless(
+            $request->user()->is_admin == 1,
+            Response::HTTP_FORBIDDEN,
+            'Admin access required.'
+        );
+
+        $submission = DB::transaction(function () use ($request, $review_submission) {
+            $submission = ReviewSubmission::query()
+                // ->lockForUpdate() -> this would lock the row for update to prevent >=2 admins to pick up the same submission.
+                ->findOrFail($review_submission->id);
+
+            if ($submission->latestAction?->type !== ReviewSubmissionActionType::SUBMITTED) {
+                throw new HttpException(
+                    Response::HTTP_CONFLICT, // is it right to return 409 Conflict when the submission is not in a submitted state? Or should we consider another status code like 400 Bad Request?
+                    'Wiki manager hasn\'t submitted this review submission yet.',
+                );
+            }
+
+            $submission->actions()->create([
+                'type' => ReviewSubmissionActionType::REVIEW_STARTED,
+                'actor_user_id' => $request->user()->id,
+                'actor_user_role' => UserRole::REVIEW_COMMITTEE_ADMIN,
+            ]);
+
+            return $submission->refresh()->load('latestAction');
+        });
+
+        return JsonResource::make($submission)->additional(['success' => true]);
+    }
+
+    /**
      * Update the specified ReviewSubmission in storage.
      */
     public function update(Request $request, ReviewSubmission $review_submission) {
