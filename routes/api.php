@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\ReviewSubmissionController;
+use App\Http\Controllers\ReviewSubmissionActionController;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthorisedUsersForDeletedWikiMetricsMiddleware;
+use App\Http\Middleware\EnsureApiUserIsAdmin;
 use App\Http\Middleware\LimitWikiAccess;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Routing\Middleware\SubstituteBindings;
@@ -97,4 +99,17 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
         // Ensure that the ReviewSubmission belongs to the Wiki, for endpoints that have both as path params (show/update/destroy)
         ->scoped()
         ->only('index', 'store', 'show');
+
+    Route::apiResource('/v1/wikis.review_submissions/{review_submission}/review_submission_action', ReviewSubmissionActionController::class)
+        ->middleware([
+            Authenticate::class . ':api',
+            EnsureEmailIsVerified::class,
+            SubstituteBindings::class,
+            LimitWikiAccess::class,
+            EnsureApiUserIsAdmin::class,
+        ])
+        ->scoped()
+        ->only('store');
 });
+
+
