@@ -20,24 +20,15 @@ class ReviewSubmissionActionController extends Controller {
      * Add a new ReviewSubmissionAction to a ReviewSubmission.
      *
      * @return JsonResource<ReviewSubmissionAction>
-     *
-     * @throws HttpException
      */
-    public function store(Request $request, ReviewSubmission $reviewSubmission, ): JsonResource {
+    public function store(Request $request, ReviewSubmission $reviewSubmission): JsonResource {
         $request->validate([
             'type' => ['required', Rule::enum(ReviewSubmissionActionType::class)],
         ]);
 
-        DB::transaction(function () use ($request, $reviewSubmission) {
+        return DB::transaction(function () use ($request, $reviewSubmission) {
             $submission = ReviewSubmission::query()
                 ->findOrFail($reviewSubmission->id);
-
-            if ($submission->latestAction?->type !== ReviewSubmissionActionType::SUBMITTED) {
-                throw new HttpException(
-                    Response::HTTP_CONFLICT, // is it right to return 409 Conflict when the submission is not in a submitted state? Or should we consider another status code like 400 Bad Request?
-                    'Wiki manager hasn\'t submitted this review submission yet.',
-                );
-            }
 
             $submissionAction = $submission->actions()->create([
                 'type' => $request->type,
