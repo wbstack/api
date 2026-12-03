@@ -484,4 +484,55 @@ class ReviewSubmissionControllerTest extends TestCase {
             ->assertExactJsonStructure(['success', 'message'])
             ->assertJsonPath('success', false);
     }
+
+    public function testStartReviewRequiresAuthenticationAndAdminAccess(): void {
+        $submission = ReviewSubmission::factory()
+            ->hasActions(['type' => ReviewSubmissionActionType::SUBMITTED])
+            ->create();
+        $uri = "/v1/review_submissions/{$submission->id}/start_review";
+
+        $this->postJson($uri)->assertUnauthorized();
+
+        // normal user without admin access should be forbidden from starting review
+        // and the action count should remain unchanged
+        $notAdmin = User::factory()->create(['verified' => true, 'is_admin' => 0]);
+        WikiManager::factory()->for($notAdmin)->for($submission->wiki)->create();
+        $this->actingAs($notAdmin, 'api')->postJson($uri)->assertStatus(403);
+        $this->assertSame(1, $submission->actions()->count());
+
+        // unverified admin should also be forbidden from starting review
+        // and the action count should remain unchanged
+        $unverifiedAdmin = User::factory()->create(['verified' => false, 'is_admin' => 1]);
+        $this->actingAs($unverifiedAdmin, 'api')->postJson($uri)->assertStatus(403);
+        $this->assertSame(1, $submission->actions()->count());
+
+        // verified admin should be able to start review and the action count should increase
+        $submission->refresh();
+        $realAdmin = User::factory()->create(['verified' => true, 'is_admin' => 1]);
+        $this->actingAs($realAdmin, 'api')->postJson($uri)->assertStatus(200);
+        $this->assertSame(2, $submission->actions()->count());
+
+        // TODO: clean up this junk or pick a few assertions to keep
+        // some assertions by Co-pilot inline code suggestion, which may or may not be relevant to the current test scenario, are left here as comments for reference.
+        // $submission->refresh();
+        // $this->assertSame(ReviewSubmissionActionType::STARTED_REVIEW->value, $submission->latestAction->type);
+        // $this->assertSame($realAdmin->id, $submission->latestAction->actor_user_id);
+        // $this->assertSame(UserRole::ADMIN->value, $submission->latestAction->actor_user_role);
+        // $this->assertSame($submission->id, $submission->latestAction->review_submission_id);
+        // $this->assertSame($submission->wiki_id, $submission->latestAction->wiki_id);
+        // $this->assertSame($realAdmin->id, $submission->latestAction->actor_user_id);
+        // $this->assertSame(UserRole::ADMIN->value, $submission->latestAction->actor_user_role);
+        // $this->assertNotNull($submission->latestAction->created_at);
+        // $this->assertInstanceOf(\Illuminate\Support\Carbon::class, $submission->latestAction->created_at);
+        // $this->assertNotNull($submission->latestAction->updated_at);
+        // $this->assertInstanceOf(\Illuminate\Support\Carbon::class, $submission->latestAction->updated_at);
+        // $this->assertTrue($submission->latestAction->created_at->lessThanOrEqualTo($submission->latestAction->updated_at));
+        // $this->assertSame($submission->latestAction->created_at->toDateTimeString(), $submission->latestAction->updated_at->toDateTimeString());
+        // $this->assertEquals($submission->latestAction->created_at->timestamp, $submission->latestAction->updated_at->timestamp);
+        // $this->assertSame($submission->latestAction->created_at->format('Y-m-d H:i:s'), $submission->latestAction->updated_at->format('Y-m-d H:i:s'));
+        // $this->assertTrue($submission->latestAction->created_at->eq($submission->latestAction->updated_at));
+        // $this->assertSame($submission->latestAction->created_at->getTimestamp(), $submission->latestAction->updated_at->getTimestamp());
+        // $this->assertTrue($submission->latestAction->created_at->diffInSeconds($submission->latestAction->updated_at) === 0);
+        // $this->assertSame($submission->latestAction->created_at->toAtomString(), $submission->latestAction->updated_at->toAtomString());
+    }
 }
