@@ -51,7 +51,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
             'actor_user_role' => UserRole::REVIEW_COMMITTEE_ADMIN->value,
         ]);
 
-        $response->assertCreated()  // Do you prefer this or assertStatus(201)?
+        $response->assertCreated()
             ->assertExactJsonStructure([
                 'success',
                 'data' => [
@@ -127,7 +127,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
      * @return Generator<string, array{string}>
      */
     public static function provideInvalidActionTypes(): Generator {
-        yield 'invalid' => ['doSomethingButNothing'];
+        yield 'invalid' => ['invalidAction'];
         yield 'empty' => [''];
     }
 
