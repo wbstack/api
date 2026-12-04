@@ -93,7 +93,7 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
         ->scoped()
         ->only('index', 'store', 'show');
 
-    Route::apiResource('/v1/review_submissions.review_submission_actions', ReviewSubmissionActionController::class)
+    Route::apiResource('/v1/review_submissions.actions', ReviewSubmissionActionController::class)
         ->middleware([
             Authenticate::class . ':api',
             EnsureApiUserIsAdmin::class,
