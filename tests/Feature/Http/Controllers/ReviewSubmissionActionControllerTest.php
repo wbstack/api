@@ -34,7 +34,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
             ->create();
 
         $this->actingAs($admin, 'api');
-        $response = $this->postJson("/v1/review_submissions/{$submission->id}/review_submission_actions", [
+        $response = $this->postJson("/v1/review_submissions/{$submission->id}/actions", [
             'type' => $type->value,
             'actor_user_id' => $admin->id,
             'actor_user_role' => UserRole::REVIEW_COMMITTEE_ADMIN->value,
@@ -75,7 +75,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
     public function testStoreWithoutAuthenticatedUserFails(): void {
         $submission = ReviewSubmission::factory()->create();
 
-        $response = $this->postJson("/v1/review_submissions/{$submission->id}/review_submission_actions", [
+        $response = $this->postJson("/v1/review_submissions/{$submission->id}/actions", [
             'type' => ReviewSubmissionActionType::REVIEW_STARTED->value,
         ]);
 
@@ -100,7 +100,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $submission = ReviewSubmission::factory()->create();
 
         $this->actingAs($user, 'api');
-        $response = $this->postJson("/v1/review_submissions/{$submission->id}/review_submission_actions", [
+        $response = $this->postJson("/v1/review_submissions/{$submission->id}/actions", [
             'type' => ReviewSubmissionActionType::REVIEW_STARTED->value,
         ]);
 
@@ -114,7 +114,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $submission = ReviewSubmission::factory()->create();
 
         $this->actingAs($admin, 'api');
-        $response = $this->postJson('/v1/review_submissions/thisissomesubmissionidthatdoesnotexist/review_submission_actions', [
+        $response = $this->postJson('/v1/review_submissions/thisissomesubmissionidthatdoesnotexist/actions', [
             'type' => ReviewSubmissionActionType::SUBMITTED->value,
         ]);
 
@@ -139,7 +139,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $submission = ReviewSubmission::factory()->create();
 
         $this->actingAs($admin, 'api');
-        $response = $this->postJson("/v1/review_submissions/{$submission->id}/review_submission_actions", [
+        $response = $this->postJson("/v1/review_submissions/{$submission->id}/actions", [
             'type' => $type,
         ]);
 
