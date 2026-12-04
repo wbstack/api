@@ -104,7 +104,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
             'type' => ReviewSubmissionActionType::REVIEW_STARTED->value,
         ]);
 
-        $response->assertUnauthorized();
+        $response->assertForbidden();
         $submission->refresh();
         $this->assertSame(0, $submission->actions()->count());
     }
