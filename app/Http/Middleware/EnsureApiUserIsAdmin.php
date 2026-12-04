@@ -14,6 +14,6 @@ class EnsureApiUserIsAdmin {
             return $next($request);
         }
 
-        abort(401, 'Admin Access required.');
+        abort(403, 'Admin permission required');
     }
 }

@@ -31,8 +31,8 @@ class ReviewSubmissionControllerTest extends TestCase {
 
         $this->actingAs($user, 'api');
 
-        $this->getJson('/v1/review_submissions')->assertStatus(401);
-        $this->getJson("/v1/review_submissions/{$submission->id}")->assertStatus(401);
+        $this->getJson('/v1/review_submissions')->assertStatus(403);
+        $this->getJson("/v1/review_submissions/{$submission->id}")->assertStatus(403);
     }
 
     public function testIndex(): void {
