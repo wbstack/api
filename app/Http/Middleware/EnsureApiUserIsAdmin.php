@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -8,8 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureApiUserIsAdmin {
     public function handle(Request $request, Closure $next): Response {
-        $user = $request->user();
-        if (!is_null($user) && $user->is_admin === 1) {
+        if ($request->user()?->is_admin === 1) {
             return $next($request);
         }
 
