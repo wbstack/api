@@ -10,7 +10,6 @@ use App\ReviewSubmission;
 use App\User;
 use Generator;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 class ReviewSubmissionActionControllerTest extends TestCase {
@@ -34,7 +33,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
             ->hasActions(['type' => ReviewSubmissionActionType::SUBMITTED])
             ->create();
 
-        Passport::actingAs($admin);
+        $this->actingAs($admin, 'api');
         $response = $this->postJson("/v1/review_submissions/{$submission->id}/review_submission_actions", [
             'type' => $type->value,
             'actor_user_id' => $admin->id,
@@ -100,7 +99,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $user = User::factory()->create(['is_admin' => $adminFlag]);
         $submission = ReviewSubmission::factory()->create();
 
-        Passport::actingAs($user);
+        $this->actingAs($user, 'api');
         $response = $this->postJson("/v1/review_submissions/{$submission->id}/review_submission_actions", [
             'type' => ReviewSubmissionActionType::REVIEW_STARTED->value,
         ]);
@@ -114,7 +113,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $admin = User::factory()->create(['is_admin' => 1]);
         $submission = ReviewSubmission::factory()->create();
 
-        Passport::actingAs($admin);
+        $this->actingAs($admin, 'api');
         $response = $this->postJson('/v1/review_submissions/thisissomesubmissionidthatdoesnotexist/review_submission_actions', [
             'type' => ReviewSubmissionActionType::SUBMITTED->value,
         ]);
@@ -139,7 +138,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $admin = User::factory()->create(['is_admin' => 1]);
         $submission = ReviewSubmission::factory()->create();
 
-        Passport::actingAs($admin);
+        $this->actingAs($admin, 'api');
         $response = $this->postJson("/v1/review_submissions/{$submission->id}/review_submission_actions", [
             'type' => $type,
         ]);
