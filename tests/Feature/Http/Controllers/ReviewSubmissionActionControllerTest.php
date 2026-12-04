@@ -123,4 +123,29 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $submission->refresh();
         $this->assertSame(0, $submission->actions()->count());
     }
+
+    /**
+     * @return Generator<string, array{string}>
+     */
+    public static function provideInvalidActionTypes(): Generator {
+        yield 'invalid' => ['doSomethingButNothing'];
+        yield 'empty' => [''];
+    }
+
+    /**
+     * @dataProvider provideInvalidActionTypes
+     */
+    public function testStoreWithInvalidType(string $type): void {
+        $admin = User::factory()->create(['is_admin' => 1]);
+        $submission = ReviewSubmission::factory()->create();
+
+        Passport::actingAs($admin);
+        $response = $this->postJson("/v1/review_submissions/{$submission->id}/review_submission_actions", [
+            'type' => $type,
+        ]);
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('type');
+        $this->assertSame(0, $submission->actions()->count());
+    }
 }
