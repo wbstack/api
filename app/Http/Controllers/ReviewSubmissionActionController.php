@@ -25,10 +25,7 @@ class ReviewSubmissionActionController extends Controller {
         ]);
 
         return DB::transaction(function () use ($request, $reviewSubmission) {
-            $submission = ReviewSubmission::query()
-                ->findOrFail($reviewSubmission->id);
-
-            $submissionAction = $submission->actions()->create([
+            $submissionAction = $reviewSubmission->actions()->create([
                 'type' => $request->type,
                 'actor_user_id' => $request->user()->id,
                 'actor_user_role' => UserRole::REVIEW_COMMITTEE_ADMIN,
