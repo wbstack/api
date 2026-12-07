@@ -61,6 +61,13 @@ class Kernel extends ConsoleKernel {
 
         $schedule->job(new UpdateQueryserviceAllowList())->weeklyOn(Schedule::MONDAY, '01:00');
 
+        // 2 weeks before the scheduled suspension/expiration date (for any reason) date unless there is an open submission (final warning to submit the instance),
+        // create a notification
+        // create a job
+        //   - one job or multiple jobs?
+        //   - make email sending queueable
+        // schedule job to run at a regular interval (15min / 1hr / 1day)?
+        //
     }
 
     /**
