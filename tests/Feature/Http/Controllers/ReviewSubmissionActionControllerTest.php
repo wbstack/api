@@ -30,7 +30,9 @@ class ReviewSubmissionActionControllerTest extends TestCase {
     public function testStore(ReviewSubmissionActionType $type): void {
         $admin = User::factory()->create(['is_admin' => 1]);
         $submission = ReviewSubmission::factory()
-            ->hasActions(['type' => ReviewSubmissionActionType::SUBMITTED])
+            ->hasActions(['type' => $type === ReviewSubmissionActionType::SUBMITTED
+                ? ReviewSubmissionActionType::REVIEW_STARTED
+                : ReviewSubmissionActionType::SUBMITTED])
             ->create();
 
         $this->actingAs($admin, 'api');
