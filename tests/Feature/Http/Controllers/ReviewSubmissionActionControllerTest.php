@@ -72,6 +72,19 @@ class ReviewSubmissionActionControllerTest extends TestCase {
             ->assertJsonPath('data.actor_user_role', UserRole::REVIEW_COMMITTEE_ADMIN->value);
     }
 
+    public function testStoreWithInvalidReviewSubmissionActionTypeFails(): void {
+        $admin = User::factory()->create(['is_admin' => 1]);
+        $submission = ReviewSubmission::factory()->create();
+
+        $response = $this->actingAs($admin, 'api')->postJson(
+            "/v1/review_submissions/{$submission->id}/actions",
+            ['type' => 'invalid_type']
+        );
+
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrorFor('type');
+    }
+
     public function testStoreWithoutAuthenticatedUserFails(): void {
         $submission = ReviewSubmission::factory()->create();
 
@@ -114,7 +127,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $submission = ReviewSubmission::factory()->create();
 
         $this->actingAs($admin, 'api');
-        $response = $this->postJson('/v1/review_submissions/thisissomesubmissionidthatdoesnotexist/actions', [
+        $response = $this->postJson('/v1/review_submissions/UNKNOWN_ID/actions', [
             'type' => ReviewSubmissionActionType::SUBMITTED->value,
         ]);
 
