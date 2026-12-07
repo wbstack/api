@@ -74,6 +74,57 @@ class ReviewSubmissionActionControllerTest extends TestCase {
             ->assertJsonPath('data.actor_user_role', UserRole::REVIEW_COMMITTEE_ADMIN->value);
     }
 
+    /**
+     * @dataProvider provideActionTypes
+     */
+    public function testStoreWithSameTypeAsLatestActionFails(ReviewSubmissionActionType $type): void {
+        $admin = User::factory()->create(['is_admin' => 1]);
+        $submission = ReviewSubmission::factory()->hasActions(['type' => $type])->create();
+
+        $response = $this->actingAs($admin, 'api')->postJson(
+            "/v1/review_submissions/{$submission->id}/actions",
+            ['type' => $type->value]
+        );
+
+        $response->assertConflict()
+            ->assertJsonPath('message', "Your latest review submission action for '{$submission->id}' is already of type '{$type->value}'");
+        $this->assertSame(1, $submission->actions()->count());
+    }
+
+    public function testStoreWithoutPreviousActions(): void {
+        $admin = User::factory()->create(['is_admin' => 1]);
+        $submission = ReviewSubmission::factory()->create();
+
+        $response = $this->actingAs($admin, 'api')->postJson(
+            "/v1/review_submissions/{$submission->id}/actions",
+            ['type' => ReviewSubmissionActionType::SUBMITTED->value]
+        );
+
+        $response->assertCreated();
+        $this->assertSame(1, $submission->actions()->count());
+    }
+
+    public function testStoreAllowsTypeMatchingOlderAction(): void {
+        $admin = User::factory()->create(['is_admin' => 1]);
+        $submission = ReviewSubmission::factory()->create();
+        $submission->actions()->create([
+            'type' => ReviewSubmissionActionType::SUBMITTED->value,
+            'actor_user_id' => $admin->id,
+        ]);
+        $submission->actions()->create([
+            'type' => ReviewSubmissionActionType::REVIEW_STARTED->value,
+            'actor_user_id' => $admin->id,
+        ]);
+
+        $response = $this->actingAs($admin, 'api')->postJson(
+            "/v1/review_submissions/{$submission->id}/actions",
+            ['type' => ReviewSubmissionActionType::SUBMITTED->value]
+        );
+
+        $response->assertCreated();
+        $this->assertSame(3, $submission->actions()->count());
+    }
+
     public function testStoreWithInvalidReviewSubmissionActionTypeFails(): void {
         $admin = User::factory()->create(['is_admin' => 1]);
         $submission = ReviewSubmission::factory()->create();
