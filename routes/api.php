@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ReviewSubmissionActionController;
 use App\Http\Controllers\ReviewSubmissionByWikiController;
+use App\Http\Controllers\ReviewSubmissionController;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthorisedUsersForDeletedWikiMetricsMiddleware;
 use App\Http\Middleware\EnsureApiUserIsAdmin;
@@ -100,4 +101,12 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
             SubstituteBindings::class,
         ])
         ->only('store');
+
+    Route::apiResource('/v1/review_submissions', ReviewSubmissionController::class)
+        ->middleware([
+            Authenticate::class . ':api',
+            EnsureApiUserIsAdmin::class,
+            SubstituteBindings::class,
+        ])
+        ->only('index', 'show');
 });
