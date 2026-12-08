@@ -16,7 +16,7 @@ use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
-class ReviewSubmissionController extends Controller {
+class ReviewSubmissionByWikiController extends Controller {
     /**
      * Display a listing of ReviewSubmissions for the given Wiki.
      *

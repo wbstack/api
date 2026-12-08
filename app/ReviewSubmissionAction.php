@@ -45,7 +45,7 @@ class ReviewSubmissionAction extends Model {
     /** @use HasFactory<ReviewSubmissionActionFactory> */
     use HasFactory;
 
-    // TODO: created while implementing ReviewSubmissionController::store() - decide if wanted
+    // TODO: created while implementing ReviewSubmissionByWikiController::store() - decide if wanted
     // if we create a `ReviewSubmission::addAction()` method, can we remove this $fillable?
     protected $fillable = [
         'actor_user_id',

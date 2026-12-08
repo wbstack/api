@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\ReviewSubmissionActionController;
-use App\Http\Controllers\ReviewSubmissionController;
+use App\Http\Controllers\ReviewSubmissionByWikiController;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthorisedUsersForDeletedWikiMetricsMiddleware;
 use App\Http\Middleware\EnsureApiUserIsAdmin;
@@ -77,7 +77,7 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
     $router->apiResource('reusePrototype', 'PublicWikiController')->only(['index']);
     $router->apiResource('wikiConversionData', 'ConversionMetricController')->only(['index']);
 
-    Route::apiResource('/v1/wikis.review_submissions', ReviewSubmissionController::class)
+    Route::apiResource('/v1/wikis.review_submissions', ReviewSubmissionByWikiController::class)
         // TODO: the order middleware is listed here, is the order they will be executed in, is this order correct?
         // The `$middlewarePriority` property in app/Http/Kernel.php also defines priority of "non-global" middleware?
         ->middleware([

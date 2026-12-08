@@ -21,7 +21,7 @@ use Tests\TestCase;
 
 use function count;
 
-class ReviewSubmissionControllerTest extends TestCase {
+class ReviewSubmissionByWikiControllerTest extends TestCase {
     use DatabaseTransactions;
 
     private static function replaceUriParameters(string $uri, string|int $wikiId, string|int $reviewSubmissionId): string {
