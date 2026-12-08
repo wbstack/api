@@ -26,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $wiki_deletion_reason
  * @property-read mixed $domain_decoded
  * @property-read WikiSuspension|null $latestSuspension
+ * @property-read WikiQuestionnaireResponse|null $latestWikiQuestionnaireResponse
  * @property-read ReviewSubmission|null $pendingReviewSubmission
  * @property-read Collection<int, ReviewSubmission> $reviewSubmissions
  * @property-read int|null $review_submissions_count
@@ -44,6 +45,9 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, WikiNotificationSentRecord> $wikiNotificationSentRecords
  * @property-read int|null $wiki_notification_sent_records_count
  * @property-read QueryserviceNamespace|null $wikiQueryserviceNamespace
+ * @property-read WikiQuestionnaireConsent|null $wikiQuestionnaireConsent
+ * @property-read Collection<int, WikiQuestionnaireResponse> $wikiQuestionnaireResponses
+ * @property-read int|null $wiki_questionnaire_responses_count
  * @property-read WikiSiteStats|null $wikiSiteStats
  *
  * @method static \Database\Factories\WikiFactory factory($count = null, $state = [])
