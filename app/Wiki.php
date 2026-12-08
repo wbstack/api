@@ -25,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property int $is_featured
  * @property string|null $wiki_deletion_reason
  * @property-read mixed $domain_decoded
+ * @property-read mixed $has_pending_review
  * @property-read WikiSuspension|null $latestSuspension
  * @property-read WikiQuestionnaireResponse|null $latestWikiQuestionnaireResponse
  * @property-read ReviewSubmission|null $pendingReviewSubmission
@@ -223,6 +224,12 @@ class Wiki extends Model {
 
     public function deleteSetting(string $name): ?string {
         return $this->settings()->where('name', $name)->delete();
+    }
+
+    public function hasPendingReview(): Attribute {
+        return Attribute::make(get: function () {
+            return $this->pendingReviewSubmission()->exists();
+        });
     }
 
     protected function casts(): array {

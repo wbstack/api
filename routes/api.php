@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ReviewSubmissionActionController;
 use App\Http\Controllers\ReviewSubmissionController;
+use App\Http\Controllers\WikiQuestionnaireController;
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthorisedUsersForDeletedWikiMetricsMiddleware;
 use App\Http\Middleware\EnsureApiUserIsAdmin;
@@ -100,4 +101,14 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
             SubstituteBindings::class,
         ])
         ->only('store');
+
+    Route::middleware([
+        Authenticate::class . ':api',
+        EnsureEmailIsVerified::class,
+        SubstituteBindings::class,
+        LimitWikiAccess::class,
+    ])->group(function (): void {
+        Route::get('/v1/wikis/{wiki}/questionnaire', [WikiQuestionnaireController::class, 'show']);
+        Route::post('/v1/wikis/{wiki}/questionnaire', [WikiQuestionnaireController::class, 'store']);
+    });
 });
