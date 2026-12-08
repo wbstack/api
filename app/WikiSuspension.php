@@ -8,9 +8,11 @@ use App\Enums\WikiSuspensionReason;
 use Carbon\CarbonImmutable;
 use Database\Factories\WikiSuspensionFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
@@ -25,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read bool $is_active
  * @property-read ReviewSubmissionAction|null $reviewSubmissionAction
  * @property-read Wiki|null $wiki
+ * @property-read Collection<int, \App\WikiSuspensionNotificationRecord> $notificationRecords
  *
  * @method static \Database\Factories\WikiSuspensionFactory factory($count = null, $state = [])
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WikiSuspension newModelQuery()
@@ -65,6 +68,10 @@ class WikiSuspension extends Model {
 
     public function actor(): BelongsTo {
         return $this->belongsTo(User::class, 'actor_user_id');
+    }
+
+    public function notificationRecords(): HasMany {
+        return $this->hasMany(WikiSuspensionNotificationRecord::class, 'suspension_id');
     }
 
     public function reviewSubmissionAction(): BelongsTo {

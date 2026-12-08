@@ -109,4 +109,10 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
             SubstituteBindings::class,
         ])
         ->only('index', 'show');
+
+    // TODO: remove after testing the email looks okay
+    Route::get('/notification', function () {
+        return (new \App\Notifications\WikiSuspensionUpcomingNotification())
+            ->toMail(\App\User::factory()->create());
+    });
 });
