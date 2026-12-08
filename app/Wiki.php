@@ -169,6 +169,18 @@ class Wiki extends Model {
         return $this->belongsToMany(User::class, 'wiki_managers')->select(['email']);
     }
 
+    public function wikiQuestionnaireConsent(): HasOne {
+        return $this->hasOne(WikiQuestionnaireConsent::class);
+    }
+
+    public function wikiQuestionnaireResponses(): HasMany {
+        return $this->hasMany(WikiQuestionnaireResponse::class);
+    }
+
+    public function latestWikiQuestionnaireResponse(): HasOne {
+        return $this->hasOne(WikiQuestionnaireResponse::class)->latestOfMany();
+    }
+
     /**
      * Get logo directory path
      */
