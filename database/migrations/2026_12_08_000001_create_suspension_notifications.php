@@ -19,7 +19,6 @@ return new class() extends Migration {
                 ->restrictOnUpdate()
                 ->restrictOnDelete();
 
-            // TODO: `user_id` or `wiki_manager_id`
             // Can't use the `foreignId()` method because the `users.id` column isn't an unsigned big integer
             $table->integer('user_id')->unsigned();
             $table->foreign('user_id')->references('id')->on('users')
