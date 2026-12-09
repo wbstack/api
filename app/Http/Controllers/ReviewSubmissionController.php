@@ -48,10 +48,6 @@ class ReviewSubmissionController extends Controller {
      * @throws HttpException
      */
     public function store(Request $request, Wiki $wiki, QuestionnaireValidator $questionnaireValidator): JsonResource {
-        $request->validate([
-            'additional_information' => ['sometimes', 'string', 'nullable', 'max:1000'],
-        ]);
-
         $submission = DB::transaction(function () use ($request, $wiki, $questionnaireValidator) {
             $hasOpenSubmission = ReviewSubmission::query()
                 ->whereWikiId($wiki->id)
