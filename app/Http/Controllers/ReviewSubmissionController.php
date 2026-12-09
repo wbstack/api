@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ReviewSubmissionActionType;
 use App\Enums\UserRole;
+use App\Helper\QuestionnaireValidator;
 use App\ReviewSubmission;
 use App\Wiki;
 use DB;
@@ -46,12 +47,8 @@ class ReviewSubmissionController extends Controller {
      *
      * @throws HttpException
      */
-    public function store(Request $request, Wiki $wiki): JsonResource {
-        $request->validate([
-            'additional_information' => ['sometimes', 'string', 'nullable', 'max:1000'],
-        ]);
-
-        $submission = DB::transaction(function () use ($request, $wiki) {
+    public function store(Request $request, Wiki $wiki, QuestionnaireValidator $questionnaireValidator): JsonResource {
+        $submission = DB::transaction(function () use ($request, $wiki, $questionnaireValidator) {
             $hasOpenSubmission = ReviewSubmission::query()
                 ->whereWikiId($wiki->id)
                 ->whereHas('latestAction', function ($query) {
@@ -68,8 +65,25 @@ class ReviewSubmissionController extends Controller {
                 );
             }
 
+            $questionnaireResponse = $wiki->latestWikiQuestionnaireResponse;
+
+            if (!$questionnaireResponse) {
+                throw new HttpException(
+                    Response::HTTP_NOT_FOUND,
+                    'The Wiki has no questionnaire response.'
+                );
+            }
+
+            if (!$questionnaireValidator->isComplete($questionnaireResponse, $wiki)) {
+                throw new HttpException(
+                    Response::HTTP_UNPROCESSABLE_ENTITY,
+                    'The questionnaire response for this Wiki is invalid.',
+                );
+            }
+
             $submission = new ReviewSubmission();
             $submission->wiki_id = $wiki->id;
+            $submission->wiki_questionnaire_response_id = $questionnaireResponse->id;
             $submission->additional_information = $request->input('additional_information');
             $submission->save();
 

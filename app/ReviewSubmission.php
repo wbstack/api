@@ -74,6 +74,10 @@ class ReviewSubmission extends Model {
         return $this->belongsTo(Wiki::class);
     }
 
+    public function wikiQuestionnaireResponse(): BelongsTo {
+        return $this->belongsTo(WikiQuestionnaireResponse::class);
+    }
+
     /**
      * Get all actions for this review submission.
      *
