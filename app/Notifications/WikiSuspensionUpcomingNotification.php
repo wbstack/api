@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Notifications;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -10,13 +13,20 @@ use Illuminate\Notifications\Notification;
 class WikiSuspensionUpcomingNotification extends Notification implements ShouldQueue {
     use Queueable;
 
+    private string $formattedSuspensionDate;
+
     public const TYPE = 'suspension_upcoming';
 
     /**
      * Create a new notification instance.
      */
-    public function __construct() {
-        //
+    public function __construct(
+        private int $wikiId,
+        private string $wikiSitename,
+        private string $wikiDomain,
+        CarbonImmutable $suspensionDate,
+    ) {
+        $this->formattedSuspensionDate = $suspensionDate->format('d F Y');
     }
 
     /**
@@ -32,29 +42,15 @@ class WikiSuspensionUpcomingNotification extends Notification implements ShouldQ
      * Get the mail representation of the notification.
      */
     public function toMail(object $notifiable): MailMessage {
-        // TODO: Use values passed into the Notification?
-        //       Or get the via the $notifiable (which should be a User but would need to make sure)? This would be more db queries?
-        $wikiDomain = 'test@example.com';
-        $expiryDate = 'DD Month YYYY';
-        return (new MailMessage)
-            ->subject('')
+        $platformUiBaseUrl = config('wbstack.ui_url');
+        $submitReviewLink = "{$platformUiBaseUrl}/wikis/manage/{$this->wikiId}/review";
+
+        return (new MailMessage())
+            ->subject("{$this->wikiSitename} ({$this->wikiDomain} will expire on {$this->formattedSuspensionDate})")
             ->greeting('Dear Wikibase Cloud user,')
-            ->line('Under our hosting policy, Wikibases are temporary by default.')
-            ->line("Unless submitted for review, your Wikibase **{$wikiDomain}** will be taken offline on **{$expiryDate}**.")
-            ->line('If you want to keep it online, please submit it for review.')
-
-            ->action('Notification Action', url('/'))
-            ->line('Thank you for using our application!');
-    }
-
-    /**
-     * Get the array representation of the notification.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(object $notifiable): array {
-        return [
-            //
-        ];
+            ->line("Under our [hosting policy]({$platformUiBaseUrl}/hosting-policy), Wikibases are temporary by default.")
+            ->line("Unless submitted for review, your Wikibase **{$this->wikiDomain}** will be taken offline on **{$this->formattedSuspensionDate}**.")
+            ->line("If you want to keep it online, please [submit it for review]({$submitReviewLink}).")
+            ->action('Submit Wiki for Review', url($submitReviewLink));
     }
 }

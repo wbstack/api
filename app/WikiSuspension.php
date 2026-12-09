@@ -27,9 +27,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read bool $is_active
  * @property-read ReviewSubmissionAction|null $reviewSubmissionAction
  * @property-read Wiki|null $wiki
- * @property-read Collection<int, \App\WikiSuspensionNotificationRecord> $notificationRecords
+ * @property-read Collection<int, WikiSuspensionNotificationRecord> $notificationRecords
  *
- * @method static \Database\Factories\WikiSuspensionFactory factory($count = null, $state = [])
+ * @method static WikiSuspensionFactory factory($count = null, $state = [])
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WikiSuspension newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WikiSuspension newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WikiSuspension query()

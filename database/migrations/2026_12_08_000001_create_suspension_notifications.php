@@ -6,7 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class() extends Migration {
     /**
      * Run the migrations.
      */
@@ -29,11 +29,16 @@ return new class extends Migration {
             // TODO: create the other enums now, or do it in separate migrations with each new notification?
             $table->enum('notification_type', ['suspension_upcoming']);
 
-            $table->enum('status', ['queued']);
+            // Indicate that records in this table don't guarantee that a notification has been sent
+            // TODO: consider adding other statuses such as 'sent'/'succeeded' and 'failed'?
+            $table->enum('status', ['queued'])->default('queued');
 
             $table->timestamps();
 
-            $table->unique(['suspension_id', 'user_id'], 'suspension_notification_records_suspension_id_user_id_unique');
+            $table->unique(
+                ['suspension_id', 'user_id', 'notification_type'],
+                'wiki_suspension_notification_records_unique_records'
+            );
         });
     }
 
