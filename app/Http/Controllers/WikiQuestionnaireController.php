@@ -74,6 +74,7 @@ class WikiQuestionnaireController extends Controller {
             'response' => $response,
             'consent_given' => $wiki->wikiQuestionnaireConsent()->exists(),
             'is_complete' => $this->questionnaireValidator->isComplete($response, $wiki),
+            'can_be_edited' => !$wiki->has_pending_review,
         ];
     }
 }
