@@ -29,7 +29,7 @@ class QuestionnaireValidator {
             'contributors' => ['nullable', 'string', 'max:3000', 'required_if_accepted:for_review'],
             'knowledge_equity' => ['nullable', 'string', 'max:3000'],
             'for_review' => ['nullable', 'boolean'],
-            'consent' => Rule::when($consentRequired, ['accepted'], ['nullable', 'boolean']),
+            'consent_given' => Rule::when($consentRequired, ['accepted'], ['nullable', 'boolean']),
         ]);
     }
 

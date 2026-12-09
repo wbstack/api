@@ -43,7 +43,7 @@ class WikiQuestionnaireController extends Controller {
         $response = DB::transaction(function () use ($wiki, $validatedInput, $request) {
             $userId = $request->user()->id;
 
-            if ($request->boolean('consent') && !$wiki->wikiQuestionnaireConsent()->exists()) {
+            if ($request->boolean('consent_given') && !$wiki->wikiQuestionnaireConsent()->exists()) {
                 WikiQuestionnaireConsent::create([
                     'wiki_id' => $wiki->id,
                     'user_id' => $userId,
