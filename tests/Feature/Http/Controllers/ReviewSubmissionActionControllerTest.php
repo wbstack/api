@@ -91,7 +91,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $this->assertSame(1, $submission->actions()->count());
     }
 
-    public function testStoreWithoutPreviousActions(): void {
+    public function testStoreSubmittedActionWithoutPreviousActions(): void {
         $admin = User::factory()->create(['is_admin' => 1]);
         $submission = ReviewSubmission::factory()->create();
 
