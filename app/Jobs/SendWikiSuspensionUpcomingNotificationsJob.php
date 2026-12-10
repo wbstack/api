@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Enums\WikiSuspensionReason;
 use App\Notifications\WikiSuspensionUpcomingNotification;
 use App\Wiki;
 use App\WikiSuspensionNotificationRecord;
@@ -37,6 +38,7 @@ class SendWikiSuspensionUpcomingNotificationsJob extends Job implements ShouldBe
                 // Similar to the WikiSuspension::isActive() accessor
                 // Don't send the same notification less than 1-day apart
                 $query->where('active_from', '>', $now->addDays(self::MIN_NOTICE_DAYS));
+                $query->whereIn('reason', [WikiSuspensionReason::AUTOMATIC_EXPIRY, WikiSuspensionReason::MANUAL_EXPIRY]);
                 // TODO: Currently don't need to check every wiki manager. However, when a wiki can have multiple managers,
                 // a failure won't be reattempted on the next job run if a notification to another manager was successful
                 $query->whereDoesntHaveRelation('notificationRecords', 'notification_type', WikiSuspensionUpcomingNotification::TYPE);
