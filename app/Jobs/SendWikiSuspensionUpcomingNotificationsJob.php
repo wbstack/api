@@ -49,7 +49,7 @@ class SendWikiSuspensionUpcomingNotificationsJob extends Job implements ShouldBe
         foreach ($wikis as $wiki) {
             $suspension = $wiki->latestSuspension;
             foreach ($wiki->wikiManagers->map->user as $manager) {
-                // TODO: or just filter these managers out in the query above?
+                // TODO: Move to some Notification Middleware
                 if (!$manager->verified) {
                     Log::warning(
                         'Skipping ' . WikiSuspensionUpcomingNotification::TYPE . " notification for User({$manager->id}) - email address not verified",
