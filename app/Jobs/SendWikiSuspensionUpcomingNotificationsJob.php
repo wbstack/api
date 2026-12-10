@@ -59,7 +59,6 @@ class SendWikiSuspensionUpcomingNotificationsJob extends Job implements ShouldBe
                     continue;
                 }
 
-                // TODO: wrap in a try / catch so that an error queueing one email doesn't prevent other emails from being queued?
                 DB::transaction(function () use ($manager, $wiki, $suspension) {
                     $notificationRecord = new WikiSuspensionNotificationRecord();
                     $notificationRecord->user_id = $manager->id;
