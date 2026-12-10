@@ -104,8 +104,8 @@ class WikiSuspensionTest extends TestCase {
         WikiSuspension::factory()
             ->resultingFrom($reviewSubmissionAction)
             ->create([
-                'active_from' => now()->addDays(7),
-                'reason' => WikiSuspensionReason::AUTOMATIC_EXPIRY,
+                'active_from' => now(),
+                'reason' => WikiSuspensionReason::HP_VIOLATION,
             ]);
     }
 
