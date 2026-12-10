@@ -46,7 +46,7 @@ class WikiSuspensionUpcomingNotification extends Notification implements ShouldQ
         $submitReviewLink = "{$platformUiBaseUrl}/wikis/manage/{$this->wikiId}/review";
 
         return (new MailMessage())
-            ->subject("{$this->wikiSitename} ({$this->wikiDomain} will expire on {$this->formattedSuspensionDate})")
+            ->subject("{$this->wikiSitename} ({$this->wikiDomain}) will expire on {$this->formattedSuspensionDate}")
             ->greeting('Dear Wikibase Cloud user,')
             ->line("Under our [hosting policy]({$platformUiBaseUrl}/hosting-policy), Wikibases are temporary by default.")
             ->line("Unless submitted for review, your Wikibase **{$this->wikiDomain}** will be taken offline on **{$this->formattedSuspensionDate}**.")
