@@ -13,6 +13,7 @@ use App\Jobs\PruneQueryserviceBatchesTable;
 use App\Jobs\RequeuePendingQsBatchesJob;
 use App\Jobs\SandboxCleanupJob;
 use App\Jobs\SendEmptyWikiNotificationsJob;
+use App\Jobs\SendWikiNowSuspendedNotificationsJob;
 use App\Jobs\SendWikiSuspensionUpcomingNotificationsJob;
 use App\Jobs\UpdateQueryserviceAllowList;
 use App\Jobs\UpdateWikiDailyMetricJob;
@@ -50,6 +51,8 @@ class Kernel extends ConsoleKernel {
         // - If it does happen to take more than 15mins, subsequent jobs won't be dispatched until there
         //   are no jobs queued or running due to the job implementing the `ShouldBeUnique` interface.
         $schedule->job(new SendWikiSuspensionUpcomingNotificationsJob())->everyFifteenMinutes();
+
+        $schedule->job(new SendWikiNowSuspendedNotificationsJob())->everyFifteenMinutes();
 
         // Sandbox
         // TODO this should maybe only be run when sandbox as a whole is loaded?
