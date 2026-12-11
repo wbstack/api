@@ -13,10 +13,10 @@ use App\Jobs\PruneQueryserviceBatchesTable;
 use App\Jobs\RequeuePendingQsBatchesJob;
 use App\Jobs\SandboxCleanupJob;
 use App\Jobs\SendEmptyWikiNotificationsJob;
+use App\Jobs\SendWikiSuspensionUpcomingNotificationsJob;
 use App\Jobs\UpdateQueryserviceAllowList;
 use App\Jobs\UpdateWikiDailyMetricJob;
 use App\Jobs\UpdateWikiSiteStatsJob;
-use App\Wiki;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -40,6 +40,17 @@ class Kernel extends ConsoleKernel {
         $schedule->job(new RequeuePendingQsBatchesJob())->everyFifteenMinutes()->withoutOverlapping();
         $schedule->job(new FailStalledEntityImportsJob())->hourly();
 
+        // Notifications
+        $schedule->job(new SendEmptyWikiNotificationsJob())->dailyAt('21:00');
+        // Running this every 15mins should not be an issue:
+        // - In normal situations there will only be a handful of notifications for the job to queue as wikis are
+        //   created and reviewed in small numbers (longer intervals will increase the number of notifications to send).
+        // - On the 7th Jan epoch date, the number of queued notifications will be the same regardless the job schedule.
+        // - We doubt that checking what emails should be sent and queueing them will take very long.
+        // - If it does happen to take more than 15mins, subsequent jobs won't be dispatched until there
+        //   are no jobs queued or running due to the job implementing the `ShouldBeUnique` interface.
+        $schedule->job(new SendWikiSuspensionUpcomingNotificationsJob())->everyFifteenMinutes();
+
         // Sandbox
         // TODO this should maybe only be run when sandbox as a whole is loaded?
         // TODO instead of using LOAD ROUTES, we should just have different modes?
@@ -54,8 +65,6 @@ class Kernel extends ConsoleKernel {
         $schedule->job(new PollForMediaWikiJobsJob())->everyFifteenMinutes()->withoutOverlapping();
 
         $schedule->job(new UpdateWikiSiteStatsJob())->dailyAt('19:00');
-
-        $schedule->job(new SendEmptyWikiNotificationsJob())->dailyAt('21:00');
 
         $schedule->job(new UpdateWikiDailyMetricJob())->dailyAt('23:00');
 
