@@ -25,7 +25,6 @@ return new class() extends Migration {
                 ->restrictOnUpdate()
                 ->restrictOnDelete();
 
-            // TODO: create the other enums now, or do it in separate migrations with each new notification?
             $table->enum('notification_type', ['suspension_upcoming']);
 
             // Indicate that records in this table don't guarantee that a notification has been sent
