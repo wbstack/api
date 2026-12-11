@@ -20,6 +20,12 @@ use Notification;
 use RuntimeException;
 use Tests\TestCase;
 
+/**
+ * This test is written from the perspective of setting a "notice period" relative to now()
+ * (i.e. at the time the test is run). This was confusing for some engineers.
+ * TODO: Consider if we should rewrite the tests with fixed time (i.e. set "now" with `$this->travel`)
+ * relative to the perspective of suspensions' `active_from` date.
+ */
 class SendWikiSuspensionUpcomingNotificationsJobTest extends TestCase {
     use DatabaseTransactions;
 
