@@ -18,20 +18,55 @@ use Tests\TestCase;
 class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
     use DatabaseTransactions;
 
-    private $job;
+    private SendWikiNowSuspendedNotificationsJob $job;
 
-    public function assertPreConditions(): void {
+    private User $user;
+
+    private Wiki $wiki;
+
+    private WikiSuspension $suspension;
+
+    protected function setUp(): void {
+        parent::setUp();
         Notification::fake();
         $this->job = (new SendWikiNowSuspendedNotificationsJob())->withFakeQueueInteractions();
     }
 
     public function assertPostConditions(): void {
         $this->job->assertNotFailed();
+        parent::assertPostConditions();
     }
 
     private function assertNoNotificationsSentOrRecorded() {
         Notification::assertNothingSent();
         $this->assertDatabaseCount('wiki_suspension_notification_records', 0);
+    }
+
+    private function createUser(): void {
+        $this->user = User::factory(['verified' => 1])->create();
+    }
+
+    private function createWikiManagedByUser(): void {
+        $this->createUser();
+        $this->wiki = Wiki::factory()->create();
+        WikiManager::factory()->for($this->user)->for($this->wiki)->create();
+    }
+
+    private function createOneSuspensionInThePast(): void {
+        $this->suspension = WikiSuspension::factory()->for($this->wiki)->create([
+            'active_from' => now()->subDays(1),
+        ]);
+    }
+
+    private function assertOneNotificationSent(): void {
+        Notification::assertSentToTimes($this->user, WikiNowSuspendedNotification::class, 1);
+        $this->assertDatabaseCount('wiki_suspension_notification_records', 1);
+        $this->assertDatabaseHas('wiki_suspension_notification_records', [
+            'user_id' => $this->user->id,
+            'suspension_id' => $this->suspension->id,
+            'notification_type' => WikiNowSuspendedNotification::TYPE,
+            'status' => 'queued',
+        ]);
     }
 
     public function testGivenNoSetupJobDoesntFailAndNoNotificationsSent() {
@@ -41,82 +76,52 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
     }
 
     public function testGivenNoSuspensionNotificationNotSent(): void {
-        $user = User::factory(['verified' => 1])->create();
-        $wiki = Wiki::factory()->create();
-        WikiManager::factory()->for($user)->for($wiki)->create();
-
+        $this->createWikiManagedByUser();
         $this->job->handle();
 
         $this->assertNoNotificationsSentOrRecorded();
     }
 
     public function testGivenSuspensionActiveAndNoSubmissionNotificationSent(): void {
-        $user = User::factory(['verified' => 1])->create();
-        $wiki = Wiki::factory()->create();
-        WikiManager::factory()->for($user)->for($wiki)->create();
-        $suspension = WikiSuspension::factory()->for($wiki)->create([
-            'active_from' => now()->subDays(1),
-        ]);
-
+        $this->createWikiManagedByUser();
+        $this->createOneSuspensionInThePast();
         $this->job->handle();
 
-        Notification::assertSentToTimes($user, WikiNowSuspendedNotification::class, 1);
-        $this->assertDatabaseCount('wiki_suspension_notification_records', 1);
-        $this->assertDatabaseHas('wiki_suspension_notification_records', [
-            'user_id' => $user->id,
-            'suspension_id' => $suspension->id,
-            'notification_type' => WikiNowSuspendedNotification::TYPE,
-            'status' => 'queued',
-        ]);
+        $this->assertOneNotificationSent();
     }
 
     // test we do send it if there is a submitted submission but opened after suspension
     public function testGivenSuspensionActiveAndSubmissionOpenedAfterSuspensionNotificationSent(): void {
-        $user = User::factory(['verified' => 1])->create();
-        $wiki = Wiki::factory()->create();
-        WikiManager::factory()->for($user)->for($wiki)->create();
-        $suspension = WikiSuspension::factory()->for($wiki)->create([
-            'active_from' => now()->subDays(1),
-        ]);
+        $this->createWikiManagedByUser();
+        $this->createOneSuspensionInThePast();
 
-        ReviewSubmission::factory()->for($wiki)
+        ReviewSubmission::factory()->for($this->wiki)
             ->hasActions([
                 'type' => ReviewSubmissionActionType::SUBMITTED,
-                'actor_user_id' => $user->id,
+                'actor_user_id' => $this->user->id,
                 'actor_user_role' => UserRole::WIKI_MANAGER,
             ])
             ->create();
 
         $this->job->handle();
 
-        Notification::assertSentToTimes($user, WikiNowSuspendedNotification::class, 1);
-        $this->assertDatabaseCount('wiki_suspension_notification_records', 1);
-        $this->assertDatabaseHas('wiki_suspension_notification_records', [
-            'user_id' => $user->id,
-            'suspension_id' => $suspension->id,
-            'notification_type' => WikiNowSuspendedNotification::TYPE,
-            'status' => 'queued',
-        ]);
+        $this->assertOneNotificationSent();
     }
 
     // test we don't send it if there is a submitted submission opened before suspension
     public function testGivenSuspensionActiveAndSubmissionOpenedBeforeSuspensionNotificationNotSent(): void {
-        $user = User::factory(['verified' => 1])->create();
-        $wiki = Wiki::factory()->create();
-        WikiManager::factory()->for($user)->for($wiki)->create();
-        WikiSuspension::factory()->for($wiki)->create([
-            'active_from' => now()->subDays(1),
-        ]);
+        $this->createWikiManagedByUser();
+        $this->createOneSuspensionInThePast();
 
-        ReviewSubmission::factory()->for($wiki)
+        ReviewSubmission::factory()->for($this->wiki)
             ->hasActions([
                 'type' => ReviewSubmissionActionType::SUBMITTED,
-                'actor_user_id' => $user->id,
+                'actor_user_id' => $this->user->id,
                 'actor_user_role' => UserRole::WIKI_MANAGER,
                 // TODO: also make the Wiki in the past
                 'created_at' => now()->subDays(2),
             ])
-            ->create(['created_at' => now()->subDays(2)]);
+            ->create(['created_at' => now()->subDays(value: 2)]);
 
         $this->job->handle();
 
@@ -125,23 +130,18 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
 
     // test we don't send it if there is an in_review submission
     public function testGivenSuspensionActiveAndSubmissionPickedUpSuspensionNotificationNotSent(): void {
-        $user = User::factory(['verified' => 1])->create();
-        $wiki = Wiki::factory()->create();
-        WikiManager::factory()->for($user)->for($wiki)->create();
-        WikiSuspension::factory()->for($wiki)->create([
-            'active_from' => now()->subDays(1),
-        ]);
+        $this->createWikiManagedByUser();
+        $this->createOneSuspensionInThePast();
 
-        ReviewSubmission::factory()->for($wiki)
-            ->hasActions(
-                [
-                    'type' => ReviewSubmissionActionType::SUBMITTED,
-                    'actor_user_id' => $user->id,
-                    'actor_user_role' => UserRole::WIKI_MANAGER,
-                ])
+        ReviewSubmission::factory()->for($this->wiki)
+            ->hasActions([
+                'type' => ReviewSubmissionActionType::SUBMITTED,
+                'actor_user_id' => $this->user->id,
+                'actor_user_role' => UserRole::WIKI_MANAGER,
+            ])
             ->hasActions([
                 'type' => ReviewSubmissionActionType::REVIEW_STARTED,
-                'actor_user_id' => $user->id,
+                'actor_user_id' => $this->user->id,
                 'actor_user_role' => UserRole::REVIEW_COMMITTEE_ADMIN,
             ])
             ->create();
@@ -151,10 +151,58 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
         $this->assertNoNotificationsSentOrRecorded();
     }
 
-    // test we don't sent it twice for the same suspension
+    public function testGivenSuspensionActiveAndNoSubmissionNotificationSentOnlyOnce(): void {
+        $this->createWikiManagedByUser();
+        $this->createOneSuspensionInThePast();
 
-    // test we don't send if the notification isn't yet active
+        $this->job->handle();
+        $this->job->handle();
 
-    // test we do send it twice if there are two suspensions
+        $this->assertOneNotificationSent();
+    }
 
+    public function testGivenSuspensionNotActiveAndNoSubmissionNotificationNotSent(): void {
+        $this->createWikiManagedByUser();
+        WikiSuspension::factory()->for($this->wiki)->create([
+            'active_from' => now()->addDays(1),
+        ]);
+
+        $this->job->handle();
+
+        $this->assertNoNotificationsSentOrRecorded();
+    }
+
+    public function testGivenTwoSuspensionsNotificationSentSequentially(): void {
+        $this->createWikiManagedByUser();
+        $suspension1 = WikiSuspension::factory()->for($this->wiki)->create([
+            'active_from' => now()->subDays(2),
+        ]);
+
+        $this->job->handle();
+
+        Notification::assertSentToTimes($this->user, WikiNowSuspendedNotification::class, 1);
+        $this->assertDatabaseCount('wiki_suspension_notification_records', 1);
+        $this->assertDatabaseHas('wiki_suspension_notification_records', [
+            'user_id' => $this->user->id,
+            'suspension_id' => $suspension1->id,
+            'notification_type' => WikiNowSuspendedNotification::TYPE,
+            'status' => 'queued',
+        ]);
+
+        $suspension2 = WikiSuspension::factory()->for($this->wiki)->create([
+            'active_from' => now()->subDays(1),
+        ]);
+
+        $this->job->handle();
+
+        Notification::assertSentToTimes($this->user, WikiNowSuspendedNotification::class, 2);
+        $this->assertDatabaseCount('wiki_suspension_notification_records', 2);
+        $this->assertDatabaseHas('wiki_suspension_notification_records', [
+            'user_id' => $this->user->id,
+            'suspension_id' => $suspension2->id,
+            'notification_type' => WikiNowSuspendedNotification::TYPE,
+            'status' => 'queued',
+        ]);
+
+    }
 }

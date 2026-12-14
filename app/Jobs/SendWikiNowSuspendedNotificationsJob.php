@@ -55,13 +55,24 @@ class SendWikiNowSuspendedNotificationsJob extends Job implements ShouldQueue {
         });
     }
 
-    private function notifyWiki(Wiki $wiki) {
-        $suspension = $wiki->latestSuspension;
+    // TODO: This logic is very similar to PlatformNginxWikiInfoController but we are unclear if froma business case they are similar.
+    // consider if we want to DRY this out in future. e.g. by creating a Service or adding to the Wiki Model
+    private function isNotActuallyOfflineForSomeSpecialCasingDueToSubmittedReview(Wiki $wiki): bool {
+        // TODO: should we also look at the creation time of the SUBMITTED action
         if ($wiki->pendingReviewSubmission?->created_at->isBefore($wiki->latestSuspension->active_from)) {
             // while Wiki has active suspension it has a review submission made before the latest suspension
-            return;
+            return true;
         }
         if ($wiki->pendingReviewSubmission?->latestAction->type === ReviewSubmissionActionType::REVIEW_STARTED) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private function notifyWiki(Wiki $wiki) {
+        $suspension = $wiki->latestSuspension;
+        if ($this->isNotActuallyOfflineForSomeSpecialCasingDueToSubmittedReview($wiki)) {
             return;
         }
         foreach ($wiki->wikiManagers->map->user as $manager) {
