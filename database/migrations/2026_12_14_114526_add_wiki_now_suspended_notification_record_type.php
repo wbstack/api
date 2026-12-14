@@ -11,7 +11,7 @@ return new class() extends Migration {
     public function up(): void {
         Schema::table('wiki_suspension_notification_records', function (Blueprint $table) {
             $table->enum('notification_type', ['suspension_upcoming', 'now_suspended'])
-            ->change();
+                ->change();
         });
 
     }

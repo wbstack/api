@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\ReviewSubmissionActionType;
 use App\Notifications\WikiNowSuspendedNotification;
 use App\User;
 use App\Wiki;
@@ -24,7 +25,7 @@ class SendWikiNowSuspendedNotificationsJob extends Job implements ShouldQueue {
      * Execute the job.
      */
     public function handle(): void {
-        $wikis = Wiki::with(['wikiManagers.user:id,email,verified', 'latestSuspension'])
+        $wikis = Wiki::with(['wikiManagers.user:id,email,verified', 'latestSuspension', 'pendingReviewSubmission'])
             ->whereHas('latestSuspension', function (Builder $query) {
                 $query->whereNowOrPast('active_from');
                 $query->whereDoesntHaveRelation('notificationRecords', 'notification_type', WikiNowSuspendedNotification::TYPE);
@@ -56,6 +57,13 @@ class SendWikiNowSuspendedNotificationsJob extends Job implements ShouldQueue {
 
     private function notifyWiki(Wiki $wiki) {
         $suspension = $wiki->latestSuspension;
+        if ($wiki->pendingReviewSubmission?->created_at->isBefore($wiki->latestSuspension->active_from)) {
+            // while Wiki has active suspension it has a review submission made before the latest suspension
+            return;
+        }
+        if ($wiki->pendingReviewSubmission?->latestAction->type === ReviewSubmissionActionType::REVIEW_STARTED) {
+            return;
+        }
         foreach ($wiki->wikiManagers->map->user as $manager) {
             // TODO: Move to some Notification Middleware
             if (!$manager->verified) {
