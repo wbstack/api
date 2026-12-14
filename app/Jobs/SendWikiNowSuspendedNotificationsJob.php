@@ -2,23 +2,71 @@
 
 namespace App\Jobs;
 
+use App\Notifications\WikiNowSuspendedNotification;
+use App\User;
+use App\Wiki;
+use App\WikiSuspension;
+use App\WikiSuspensionNotificationRecord;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 
-class SendWikiNowSuspendedNotificationsJob implements ShouldQueue {
+class SendWikiNowSuspendedNotificationsJob extends Job implements ShouldQueue {
     use Queueable;
 
     /**
      * Create a new job instance.
      */
-    public function __construct() {
-        //
-    }
+    public function __construct() {}
 
     /**
      * Execute the job.
      */
     public function handle(): void {
-        //
+        $wikis = Wiki::with(['wikiManagers.user:id,email,verified', 'latestSuspension'])
+            ->whereHas('latestSuspension', function (Builder $query) {
+                $query->whereNowOrPast('active_from');
+                $query->whereDoesntHaveRelation('notificationRecords', 'notification_type', WikiNowSuspendedNotification::TYPE);
+            })
+            ->get();
+        foreach ($wikis as $wiki) {
+            $this->notifyWiki($wiki);
+        }
+    }
+
+    private function notifyManagerOfWiki(Wiki $wiki, User $manager, WikiSuspension $suspension) {
+        DB::transaction(function () use ($manager, $wiki, $suspension) {
+            $notificationRecord = new WikiSuspensionNotificationRecord();
+            $notificationRecord->user_id = $manager->id;
+            $notificationRecord->suspension_id = $suspension->id;
+            $notificationRecord->notification_type = WikiNowSuspendedNotification::TYPE;
+            $notificationRecord->status = 'queued';
+            $notificationRecord->save();
+
+            // queue notification after saving the record as the transaction will be rolled back if queueing fails
+            // but that's not possible the other way around
+            $manager->notify(new WikiNowSuspendedNotification(
+                $wiki->id,
+                $wiki->sitename,
+                $wiki->domain,
+            ));
+        });
+    }
+
+    private function notifyWiki(Wiki $wiki) {
+        $suspension = $wiki->latestSuspension;
+        foreach ($wiki->wikiManagers->map->user as $manager) {
+            // TODO: Move to some Notification Middleware
+            if (!$manager->verified) {
+                Log::warning(
+                    'Skipping ' . WikiNowSuspendedNotification::TYPE . " notification for User({$manager->id}) - email address not verified",
+                    ['user_id' => $manager->id, 'wiki_id' => $wiki->id],
+                );
+
+                continue;
+            }
+            $this->notifyManagerOfWiki($wiki, $manager, $suspension);
+        }
     }
 }

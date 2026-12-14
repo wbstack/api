@@ -7,6 +7,11 @@ use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthorisedUsersForDeletedWikiMetricsMiddleware;
 use App\Http\Middleware\EnsureApiUserIsAdmin;
 use App\Http\Middleware\LimitWikiAccess;
+use App\Notifications\WikiNowSuspendedNotification;
+use App\User;
+use App\Wiki;
+use App\WikiSuspension;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Router;
@@ -112,10 +117,10 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
 
     // TODO: remove after testing the email looks okay
     Route::get('/notification', function () {
-        $wiki = \App\Wiki::factory()->create();
-        $suspension = \App\WikiSuspension::factory(['active_from' => \Carbon\CarbonImmutable::now()->addDays(7)])->create();
+        $wiki = Wiki::factory()->create();
+        $suspension = WikiSuspension::factory(['active_from' => CarbonImmutable::now()->addDays(7)])->create();
 
-        return (new \App\Notifications\WikiNowSuspendedNotification())
-            ->toMail(\App\User::factory()->create());
+        return (new WikiNowSuspendedNotification())
+            ->toMail(User::factory()->create());
     });
 });
