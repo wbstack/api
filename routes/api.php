@@ -109,4 +109,16 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
             SubstituteBindings::class,
         ])
         ->only('index', 'show');
+
+    // TODO: remove after testing the email looks okay
+    Route::get('/notification', function () {
+        $wiki = \App\Wiki::where('domain', 'a-tip-top-example-wiki.wikibase.cloud')
+            ->firstOr(fn() => \App\Wiki::factory()->create([
+                'sitename' => 'A Tip Top Example Wiki',
+                'domain' => 'a-tip-top-example-wiki.wikibase.cloud',
+            ]));
+
+        return (new \App\Notifications\ReviewSubmissionReviewStartedNotification($wiki->id, $wiki->sitename, $wiki->domain))
+            ->toMail(\App\User::factory()->create());
+    });
 });

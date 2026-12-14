@@ -6,10 +6,15 @@ namespace Tests\Feature\Http\Controllers;
 
 use App\Enums\ReviewSubmissionActionType;
 use App\Enums\UserRole;
+use App\Notifications\ReviewSubmissionReviewStartedNotification;
 use App\ReviewSubmission;
 use App\User;
+use App\WikiManager;
 use Generator;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Facades\Queue;
+use Notification;
 use Tests\TestCase;
 
 class ReviewSubmissionActionControllerTest extends TestCase {
@@ -74,6 +79,41 @@ class ReviewSubmissionActionControllerTest extends TestCase {
             ->assertJsonPath('data.actor_user_role', UserRole::REVIEW_COMMITTEE_ADMIN->value);
     }
 
+    public function testStoreQueuesNotificationForEachWikiManager(): void {
+        $admin = User::factory()->create(['verified' => 1, 'is_admin' => 1]);
+        $submission = ReviewSubmission::factory()->create();
+        $managerCount = 2;
+        $managers = User::factory()->count($managerCount)->create(['verified' => 1]);
+        foreach ($managers as $manager) {
+            WikiManager::factory()->for($manager)->for($submission->wiki)->create();
+        }
+        // Create a User that isn't a WikiManager of the submission wiki to verify that
+        WikiManager::factory()->create();
+
+        // Notification::fake() intercepts notifications before Laravel decides whether to queue or send them.
+        // Queue::fake() lets Laravel’s notification dispatch logic run, then intercepts the resulting job.
+        // This ensures the Notification is queued and that if the `ShouldQueue` interface is removed the test will fail.
+        Queue::fake();
+        $response = $this->actingAs($admin, 'api')->postJson(
+            "/v1/review_submissions/{$submission->id}/actions",
+            ['type' => ReviewSubmissionActionType::REVIEW_STARTED->value]
+        );
+
+        $response->assertCreated();
+        // Laravel wraps the notification in a SendQueuedNotifications job
+        Queue::assertPushed(SendQueuedNotifications::class, $managerCount);
+        foreach ($managers as $manager) {
+            Queue::assertPushed(
+                SendQueuedNotifications::class,
+                fn (SendQueuedNotifications $job) => $job->notification instanceof ReviewSubmissionReviewStartedNotification
+                    && $job->channels === ['mail']
+                    && $job->notifiables->sole()->email === $manager->email
+            );
+        }
+    }
+
+    // TODO: add test that checks that the notification is not queue when the other types of ReviewSubmissionAction are created
+
     /**
      * @dataProvider provideActionTypes
      */
@@ -81,6 +121,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $admin = User::factory()->create(['is_admin' => 1]);
         $submission = ReviewSubmission::factory()->hasActions(['type' => $type])->create();
 
+        Notification::fake();
         $response = $this->actingAs($admin, 'api')->postJson(
             "/v1/review_submissions/{$submission->id}/actions",
             ['type' => $type->value]
@@ -89,6 +130,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $response->assertConflict()
             ->assertJsonPath('message', "Your latest review submission action for '{$submission->id}' is already of type '{$type->value}'");
         $this->assertSame(1, $submission->actions()->count());
+        Notification::assertNothingSent();
     }
 
     public function testStoreSubmittedActionWithoutPreviousActions(): void {
@@ -129,6 +171,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         $admin = User::factory()->create(['is_admin' => 1]);
         $submission = ReviewSubmission::factory()->create();
 
+        Notification::fake();
         $response = $this->actingAs($admin, 'api')->postJson(
             "/v1/review_submissions/{$submission->id}/actions",
             ['type' => 'invalid_type']
@@ -136,6 +179,7 @@ class ReviewSubmissionActionControllerTest extends TestCase {
 
         $response->assertUnprocessable()
             ->assertJsonValidationErrorFor('type');
+        Notification::assertNothingSent();
     }
 
     public function testStoreWithoutAuthenticatedUserFails(): void {
