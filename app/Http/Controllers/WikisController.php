@@ -10,9 +10,16 @@ class WikisController extends Controller {
         $wikis = $request
             ->user()
             ->managesWikis()
-            ->withExists('pendingReviewSubmission as has_pending_review')
-            ->with('latestSuspension')
+            ->with(['latestSuspension', 'pendingReviewSubmission.latestAction'])
             ->get();
+
+        $wikis->each(function ($wiki) {
+            $submission = $wiki->pendingReviewSubmission;
+            $wiki->setAttribute('has_pending_review', $submission !== null);
+            $wiki->setAttribute('review_submitted_on_time', $wiki->reviewSubmittedBeforeExpiry());
+            $wiki->setAttribute('review_state', $submission?->latestAction?->type->value);
+            $wiki->unsetRelation('pendingReviewSubmission');
+        });
 
         return response(
             [
