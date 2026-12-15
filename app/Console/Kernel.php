@@ -51,7 +51,6 @@ class Kernel extends ConsoleKernel {
         // - If it does happen to take more than 15mins, subsequent jobs won't be dispatched until there
         //   are no jobs queued or running due to the job implementing the `ShouldBeUnique` interface.
         $schedule->job(new SendWikiSuspensionUpcomingNotificationsJob())->everyFifteenMinutes();
-
         $schedule->job(new SendWikiNowSuspendedNotificationsJob())->everyFifteenMinutes();
 
         // Sandbox
