@@ -118,7 +118,7 @@ class MineTest extends TestCase {
     /**
      * @return Generator<string, array{?string, ?string, ?ReviewSubmissionActionType, WikiSuspensionReason, bool}>
      */
-    public static function provideAvailabilityCases(): Generator {
+    public static function provideWikiOfflineStatusCases(): Generator {
         $automatic = WikiSuspensionReason::AUTOMATIC_EXPIRY;
         yield 'no suspension' => [null, null, null, $automatic, false];
         yield 'no suspension with review' => [null, '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, $automatic, false];
@@ -136,9 +136,9 @@ class MineTest extends TestCase {
     }
 
     /**
-     * @dataProvider provideAvailabilityCases
+     * @dataProvider provideWikiOfflineStatusCases
      */
-    public function testMineIncludesAvailability(
+    public function testMineIncludesWikiOfflineStatus(
         ?string $activeFrom,
         ?string $submittedAt,
         ?ReviewSubmissionActionType $action,
