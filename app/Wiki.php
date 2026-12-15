@@ -105,6 +105,17 @@ class Wiki extends Model {
         return $this->hasOne(WikiSuspension::class)->latestOfMany();
     }
 
+    public function reviewSubmittedBeforeExpiry(): ?bool {
+        $submission = $this->pendingReviewSubmission;
+        $suspension = $this->latestSuspension;
+
+        if ($submission === null || $suspension === null) {
+            return null;
+        }
+
+        return $submission->created_at->isBefore($suspension->active_from);
+    }
+
     public function wikiDbVersion() {
         return $this->hasOne(WikiDb::class)->select(['id', 'wiki_id', 'version']);
     }
