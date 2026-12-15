@@ -44,7 +44,6 @@ class WikiNowSuspendedNotification extends Notification {
             ->line("To restore it, [submit it for review]({$submitReviewLink}).")
             ->action('Submit Wiki for Review', url($submitReviewLink))
             ->line('Once your application is picked up for review, we will temporarily restore your Wikibase so you can address any outstanding issues before it goes through compliance review. ')
-            ->action('Notification Action', url('/'))
             ->line('To keep your Wikibase running outside Wikibase Cloud, you can host it yourself with [Wikibase Suite](https://github.com/wmde/wikibase-suite/blob/main/README.md) or ask one of the [support providers](https://wikiba.se/additional-support/) to host it for you.');
     }
 }
