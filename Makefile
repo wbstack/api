@@ -8,6 +8,11 @@ init:
 		&& php artisan key:generate \
 	'
 
+seed:
+	docker compose exec api php artisan db:seed
+
+seed-fresh: init seed
+
 # Example: make test FILTER=tests/Jobs/ElasticSearchIndexInitTest.php
 test:
 	docker compose exec api bash -c 'LOG_CHANNEL=stderr LOG_LEVEL=debug vendor/bin/phpunit ${FILTER}'
