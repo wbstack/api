@@ -9,6 +9,7 @@ use App\User;
 use App\Wiki;
 use App\WikiManager;
 use App\WikiSuspension;
+use Generator;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
 use Tests\Routes\Traits\OptionsRequestAllowed;
@@ -110,5 +111,55 @@ class MineTest extends TestCase {
                     'is_active' => true,
                 ]],
             ]]);
+    }
+
+    /**
+     * @return Generator<string, array{?string, ?string, ?ReviewSubmissionActionType, ?bool, ?string}>
+     */
+    public static function provideReviewTimingCases(): Generator {
+        yield 'no submission' => ['2026-11-20 12:00:00', null, null, null, null];
+        yield 'no suspension' => [null, '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, null, 'submitted'];
+        yield 'submitted before expiry' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, true, 'submitted'];
+        yield 'submitted at expiry' => ['2026-11-20 12:00:00', '2026-11-20 12:00:00', ReviewSubmissionActionType::SUBMITTED, false, 'submitted'];
+        yield 'submitted after expiry' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::SUBMITTED, false, 'submitted'];
+        yield 'review started after expiry' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::REVIEW_STARTED, false, 'review_started'];
+        yield 'closed review' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::APPROVED, null, null];
+    }
+
+    /**
+     * @dataProvider provideReviewTimingCases
+     */
+    public function testMineIncludesPendingReviewTimingAndState(
+        ?string $activeFrom,
+        ?string $submittedAt,
+        ?ReviewSubmissionActionType $action,
+        ?bool $onTime,
+        ?string $reviewState,
+    ): void {
+        $user = User::factory()->create(['verified' => true]);
+        $wiki = Wiki::factory()->create();
+        WikiManager::factory()->create(['wiki_id' => $wiki->id, 'user_id' => $user->id]);
+
+        if ($activeFrom !== null) {
+            WikiSuspension::factory()->for($wiki)->create(['active_from' => $activeFrom]);
+        }
+        if ($action !== null) {
+            $submission = ReviewSubmission::factory()
+                ->for($wiki)
+                ->hasActions(['type' => ReviewSubmissionActionType::SUBMITTED]);
+            if ($action !== ReviewSubmissionActionType::SUBMITTED) {
+                $submission = $submission->hasActions(['type' => $action]);
+            }
+            $submission->create(['created_at' => $submittedAt]);
+        }
+
+        $this->actingAs($user, 'api')
+            ->postJson($this->route)
+            ->assertOk()
+            ->assertJsonStructure(['wikis' => [['review_submitted_on_time', 'review_state']]])
+            ->assertJsonPath('wikis.0.has_pending_review', $reviewState !== null)
+            ->assertJsonPath('wikis.0.review_submitted_on_time', $onTime)
+            ->assertJsonPath('wikis.0.review_state', $reviewState)
+            ->assertJsonMissingPath('wikis.0.pending_review_submission');
     }
 }
