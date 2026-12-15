@@ -4,11 +4,13 @@ namespace Tests\Routes\Wiki\Managers;
 
 use App\Enums\ReviewSubmissionActionType;
 use App\Enums\UserRole;
+use App\Enums\WikiSuspensionReason;
 use App\ReviewSubmission;
 use App\User;
 use App\Wiki;
 use App\WikiManager;
 use App\WikiSuspension;
+use Carbon\CarbonImmutable;
 use Generator;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
@@ -114,34 +116,42 @@ class MineTest extends TestCase {
     }
 
     /**
-     * @return Generator<string, array{?string, ?string, ?ReviewSubmissionActionType, ?bool, ?string}>
+     * @return Generator<string, array{?string, ?string, ?ReviewSubmissionActionType, WikiSuspensionReason, bool}>
      */
-    public static function provideReviewTimingCases(): Generator {
-        yield 'no submission' => ['2026-11-20 12:00:00', null, null, null, null];
-        yield 'no suspension' => [null, '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, null, 'submitted'];
-        yield 'submitted before expiry' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, true, 'submitted'];
-        yield 'submitted at expiry' => ['2026-11-20 12:00:00', '2026-11-20 12:00:00', ReviewSubmissionActionType::SUBMITTED, false, 'submitted'];
-        yield 'submitted after expiry' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::SUBMITTED, false, 'submitted'];
-        yield 'review started after expiry' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::REVIEW_STARTED, false, 'review_started'];
-        yield 'closed review' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::APPROVED, null, null];
+    public static function provideAvailabilityCases(): Generator {
+        $automatic = WikiSuspensionReason::AUTOMATIC_EXPIRY;
+        yield 'no suspension' => [null, null, null, $automatic, false];
+        yield 'no suspension with review' => [null, '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, $automatic, false];
+        yield 'scheduled suspension' => ['2026-11-23 12:00:00', null, null, $automatic, false];
+        yield 'suspension starts now' => ['2026-11-22 12:00:00', null, null, $automatic, true];
+        yield 'active suspension without review' => ['2026-11-20 12:00:00', null, null, $automatic, true];
+        yield 'submitted before expiry' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, $automatic, false];
+        yield 'submitted at expiry' => ['2026-11-20 12:00:00', '2026-11-20 12:00:00', ReviewSubmissionActionType::SUBMITTED, $automatic, true];
+        yield 'submitted after expiry' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::SUBMITTED, $automatic, true];
+        yield 'review started after expiry' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::REVIEW_STARTED, $automatic, false];
+        yield 'review started at expiry' => ['2026-11-20 12:00:00', '2026-11-20 12:00:00', ReviewSubmissionActionType::REVIEW_STARTED, $automatic, false];
+        yield 'closed review' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::APPROVED, $automatic, true];
+        yield 'other reason submitted before suspension' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, WikiSuspensionReason::TOU_VIOLATION, false];
+        yield 'other reason submitted after suspension' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::SUBMITTED, WikiSuspensionReason::TOU_VIOLATION, true];
     }
 
     /**
-     * @dataProvider provideReviewTimingCases
+     * @dataProvider provideAvailabilityCases
      */
-    public function testMineIncludesPendingReviewTimingAndState(
+    public function testMineIncludesAvailability(
         ?string $activeFrom,
         ?string $submittedAt,
         ?ReviewSubmissionActionType $action,
-        ?bool $onTime,
-        ?string $reviewState,
+        WikiSuspensionReason $reason,
+        bool $offline,
     ): void {
+        $this->travelTo(CarbonImmutable::parse('2026-11-22 12:00:00'));
         $user = User::factory()->create(['verified' => true]);
         $wiki = Wiki::factory()->create();
         WikiManager::factory()->create(['wiki_id' => $wiki->id, 'user_id' => $user->id]);
 
         if ($activeFrom !== null) {
-            WikiSuspension::factory()->for($wiki)->create(['active_from' => $activeFrom]);
+            WikiSuspension::factory()->for($wiki)->create(['active_from' => $activeFrom, 'reason' => $reason]);
         }
         if ($action !== null) {
             $submission = ReviewSubmission::factory()
@@ -156,10 +166,11 @@ class MineTest extends TestCase {
         $this->actingAs($user, 'api')
             ->postJson($this->route)
             ->assertOk()
-            ->assertJsonStructure(['wikis' => [['review_submitted_on_time', 'review_state']]])
-            ->assertJsonPath('wikis.0.has_pending_review', $reviewState !== null)
-            ->assertJsonPath('wikis.0.review_submitted_on_time', $onTime)
-            ->assertJsonPath('wikis.0.review_state', $reviewState)
+            ->assertJsonStructure(['wikis' => [['is_offline']]])
+            ->assertJsonPath('wikis.0.has_pending_review', in_array($action, [ReviewSubmissionActionType::SUBMITTED, ReviewSubmissionActionType::REVIEW_STARTED], true))
+            ->assertJsonPath('wikis.0.is_offline', $offline)
+            ->assertJsonMissingPath('wikis.0.review_submitted_on_time')
+            ->assertJsonMissingPath('wikis.0.review_state')
             ->assertJsonMissingPath('wikis.0.pending_review_submission');
     }
 }

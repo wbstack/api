@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ReviewSubmissionActionType;
+use App\Wiki;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -16,8 +18,7 @@ class WikisController extends Controller {
         $wikis->each(function ($wiki) {
             $submission = $wiki->pendingReviewSubmission;
             $wiki->setAttribute('has_pending_review', $submission !== null);
-            $wiki->setAttribute('review_submitted_on_time', $wiki->reviewSubmittedBeforeExpiry());
-            $wiki->setAttribute('review_state', $submission?->latestAction?->type->value);
+            $wiki->setAttribute('is_offline', $this->isWikiOffline($wiki));
             $wiki->unsetRelation('pendingReviewSubmission');
         });
 
@@ -28,5 +29,19 @@ class WikisController extends Controller {
                 'limit' => config('wbstack.wiki_max_per_user'),
             ]
         );
+    }
+
+    private function isWikiOffline(Wiki $wiki): bool {
+        $suspension = $wiki->latestSuspension;
+        if (!$suspension?->is_active) {
+            return false;
+        }
+
+        $submission = $wiki->pendingReviewSubmission;
+        if ($submission?->created_at->isBefore($suspension->active_from)) {
+            return false;
+        }
+
+        return $submission?->latestAction->type !== ReviewSubmissionActionType::REVIEW_STARTED;
     }
 }
