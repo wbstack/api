@@ -31,22 +31,23 @@ class ReviewSubmissionActionController extends Controller {
             'type' => ['required', Rule::enum(ReviewSubmissionActionType::class)],
         ]);
 
+
         return DB::transaction(function () use ($request, $reviewSubmission) {
-            $type = $request->input('type');
-            if ($reviewSubmission->latestAction?->type->value === $type) {
+            $type = ReviewSubmissionActionType::from($request->input('type'));
+            if ($reviewSubmission->latestAction?->type === $type) {
                 throw new HttpException(
                     Response::HTTP_CONFLICT,
-                    "Your latest review submission action for '{$reviewSubmission->id}' is already of type '{$type}'",
+                    "Your latest review submission action for '{$reviewSubmission->id}' is already of type '{$type->value}'",
                 );
             }
 
             $submissionAction = $reviewSubmission->actions()->create([
                 'type' => $type,
                 'actor_user_id' => $request->user()->id,
-                'actor_user_role' => UserRole::REVIEW_COMMITTEE_ADMIN->value,
+                'actor_user_role' => UserRole::REVIEW_COMMITTEE_ADMIN,
             ]);
 
-            if ($type === ReviewSubmissionActionType::REVIEW_STARTED->value) {
+            if ($type === ReviewSubmissionActionType::REVIEW_STARTED) {
                 $wiki = $reviewSubmission->wiki;
                 // NOTE: despite its poor naming, wikiManagersWithEmail() actually gets a User model
                 $wiki->wikiManagersWithEmail->each(function (User $manager) use ($wiki) {
