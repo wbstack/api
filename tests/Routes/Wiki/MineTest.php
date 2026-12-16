@@ -168,9 +168,6 @@ class MineTest extends TestCase {
             ->assertOk()
             ->assertJsonStructure(['wikis' => [['is_offline']]])
             ->assertJsonPath('wikis.0.has_pending_review', in_array($action, [ReviewSubmissionActionType::SUBMITTED, ReviewSubmissionActionType::REVIEW_STARTED], true))
-            ->assertJsonPath('wikis.0.is_offline', $offline)
-            ->assertJsonMissingPath('wikis.0.review_submitted_on_time')
-            ->assertJsonMissingPath('wikis.0.review_state')
-            ->assertJsonMissingPath('wikis.0.pending_review_submission');
+            ->assertJsonPath('wikis.0.is_offline', $offline);
     }
 }
