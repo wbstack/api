@@ -46,10 +46,9 @@ class ReviewSubmissionActionController extends Controller {
                 'actor_user_role' => UserRole::REVIEW_COMMITTEE_ADMIN->value,
             ]);
 
-            if ($type === ReviewSubmissionActionType::REVIEW_STARTED) {
+            if ($type === ReviewSubmissionActionType::REVIEW_STARTED->value) {
                 $wiki = $reviewSubmission->wiki;
                 // NOTE: despite its poor naming, wikiManagersWithEmail() actually gets a User model
-                // TODO: verify that the 'email' attribute is all that is needed to queue a notification
                 $wiki->wikiManagersWithEmail->each(function (User $manager) use ($wiki) {
                     Log::info("Queueing ReviewSubmissionReviewStartedNotification to User({$manager->id}) for Wiki({$wiki->id})", [
                         'user_id' => $manager->id,

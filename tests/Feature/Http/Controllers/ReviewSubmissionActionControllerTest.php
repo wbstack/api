@@ -79,7 +79,10 @@ class ReviewSubmissionActionControllerTest extends TestCase {
             ->assertJsonPath('data.actor_user_role', UserRole::REVIEW_COMMITTEE_ADMIN->value);
     }
 
-    public function testStoreQueuesNotificationForEachWikiManager(): void {
+    /**
+     * @dataProvider provideActionTypes
+     */
+    public function testStoreQueuesNotificationForEachWikiManagerOnlyIfReviewStarted(ReviewSubmissionActionType $type): void {
         $admin = User::factory()->create(['verified' => 1, 'is_admin' => 1]);
         $submission = ReviewSubmission::factory()->create();
         $managerCount = 2;
@@ -96,23 +99,26 @@ class ReviewSubmissionActionControllerTest extends TestCase {
         Queue::fake();
         $response = $this->actingAs($admin, 'api')->postJson(
             "/v1/review_submissions/{$submission->id}/actions",
-            ['type' => ReviewSubmissionActionType::REVIEW_STARTED->value]
+            ['type' => $type]
         );
 
         $response->assertCreated();
         // Laravel wraps the notification in a SendQueuedNotifications job
-        Queue::assertPushed(SendQueuedNotifications::class, $managerCount);
-        foreach ($managers as $manager) {
-            Queue::assertPushed(
-                SendQueuedNotifications::class,
-                fn (SendQueuedNotifications $job) => $job->notification instanceof ReviewSubmissionReviewStartedNotification
-                    && $job->channels === ['mail']
-                    && $job->notifiables->sole()->email === $manager->email
-            );
+        if ($type === ReviewSubmissionActionType::REVIEW_STARTED) {
+            Queue::assertPushed(SendQueuedNotifications::class, $managerCount);
+            foreach ($managers as $manager) {
+                Queue::assertPushed(
+                    SendQueuedNotifications::class,
+                    fn (SendQueuedNotifications $job) => $job->notification instanceof ReviewSubmissionReviewStartedNotification
+                        && $job->channels === ['mail']
+                        && $job->notifiables->sole()->email === $manager->email
+                );
+            }
+        } else {
+            Queue::assertNotPushed(SendQueuedNotifications::class);
         }
-    }
 
-    // TODO: add test that checks that the notification is not queue when the other types of ReviewSubmissionAction are created
+    }
 
     /**
      * @dataProvider provideActionTypes

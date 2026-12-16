@@ -7,6 +7,9 @@ use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\AuthorisedUsersForDeletedWikiMetricsMiddleware;
 use App\Http\Middleware\EnsureApiUserIsAdmin;
 use App\Http\Middleware\LimitWikiAccess;
+use App\Notifications\ReviewSubmissionReviewStartedNotification;
+use App\User;
+use App\Wiki;
 use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Router;
@@ -112,13 +115,13 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
 
     // TODO: remove after testing the email looks okay
     Route::get('/notification', function () {
-        $wiki = \App\Wiki::where('domain', 'a-tip-top-example-wiki.wikibase.cloud')
-            ->firstOr(fn() => \App\Wiki::factory()->create([
+        $wiki = Wiki::where('domain', 'a-tip-top-example-wiki.wikibase.cloud')
+            ->firstOr(fn () => Wiki::factory()->create([
                 'sitename' => 'A Tip Top Example Wiki',
                 'domain' => 'a-tip-top-example-wiki.wikibase.cloud',
             ]));
 
-        return (new \App\Notifications\ReviewSubmissionReviewStartedNotification($wiki->id, $wiki->sitename, $wiki->domain))
-            ->toMail(\App\User::factory()->create());
+        return (new ReviewSubmissionReviewStartedNotification($wiki->id, $wiki->sitename, $wiki->domain))
+            ->toMail(User::factory()->create());
     });
 });
