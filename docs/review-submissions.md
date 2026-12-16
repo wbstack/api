@@ -35,4 +35,4 @@ The endpoint does not validate transition order.
 ### Using curl to do this
 Exfiltrate a valid laravel token from the cookie `laravel_token` your logged in browser.
 `export LARAVEL_TOKEN=thevalueofthetoken`
-`curl --insecure -X POST -H "Cookie: laravel_token=$LARAVEL_TOKEN" 'https://www.wbaas.dev/api/v1/review_submissions/1/review_submission_actions'   -H "Content-Type: application/json"   -d '{"type": "review_started"}' | jq`
+`curl --insecure -X POST -H "Cookie: laravel_token=$LARAVEL_TOKEN" 'https://www.wbaas.dev/api/v1/review_submissions/1/actions'   -H "Content-Type: application/json"   -d '{"type": "review_started"}' | jq`
