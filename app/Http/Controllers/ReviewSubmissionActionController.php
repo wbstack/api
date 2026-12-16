@@ -6,12 +6,15 @@ namespace App\Http\Controllers;
 
 use App\Enums\ReviewSubmissionActionType;
 use App\Enums\UserRole;
+use App\Notifications\ReviewSubmissionReviewStartedNotification;
 use App\ReviewSubmission;
 use App\ReviewSubmissionAction;
+use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Log;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -43,7 +46,20 @@ class ReviewSubmissionActionController extends Controller {
                 'actor_user_role' => UserRole::REVIEW_COMMITTEE_ADMIN->value,
             ]);
 
+            if ($type === ReviewSubmissionActionType::REVIEW_STARTED->value) {
+                $wiki = $reviewSubmission->wiki;
+                // NOTE: despite its poor naming, wikiManagersWithEmail() actually gets a User model
+                $wiki->wikiManagersWithEmail->each(function (User $manager) use ($wiki) {
+                    Log::info("Queueing ReviewSubmissionReviewStartedNotification to User({$manager->id}) for Wiki({$wiki->id})", [
+                        'user_id' => $manager->id,
+                        'wiki_id' => $wiki->id,
+                    ]);
+                    $manager->notify(new ReviewSubmissionReviewStartedNotification($wiki));
+                });
+            }
+
             return JsonResource::make($submissionAction)->additional(['success' => true]);
         });
+
     }
 }
