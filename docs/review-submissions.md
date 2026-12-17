@@ -32,7 +32,14 @@ Unauthenticated users and non-admins receive 401.
 Any different action type can follow any current action. The endpoint does not
 validate transition order apart from actions of the same type are rejected.
 
-### Using curl to do this
+### Create an action using `curl`
+
 Extract a valid laravel token from the `laravel_token` cookie in a logged in browser.
-`LARAVEL_TOKEN=thevalueofthetoken`
-`curl --insecure -X POST -H "Cookie: laravel_token=$LARAVEL_TOKEN" 'https://www.wbaas.dev/api/v1/review_submissions/1/actions'   -H "Content-Type: application/json"   -d '{"type": "review_started"}' | jq`
+
+```bash
+LARAVEL_TOKEN=thevalueofthetoken
+curl --insecure -X POST 'https://www.wbaas.dev/api/v1/review_submissions/1/actions' \
+    -H "Cookie: laravel_token=$LARAVEL_TOKEN" \
+    -H "Content-Type: application/json" \
+    -d '{"type": "review_started"}' | jq
+```
