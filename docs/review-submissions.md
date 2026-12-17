@@ -29,5 +29,5 @@ The endpoint returns HTTP 201 with `success: true` and the new action in `data`.
 An invalid or missing type returns 422. A missing submission returns 404.
 Unauthenticated users and non-admins receive 401.
 
-Any action type can follow any current action, including the same action type.
-The endpoint does not validate transition order.
+Any different action type can follow any current action. The endpoint does not
+validate transition order apart from actions of the same type are rejected.
