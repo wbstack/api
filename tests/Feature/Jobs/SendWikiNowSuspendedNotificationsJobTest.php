@@ -6,6 +6,7 @@ namespace Tests\Feature\Jobs;
 
 use App\Enums\ReviewSubmissionActionType;
 use App\Enums\UserRole;
+use App\Enums\WikiSuspensionReason;
 use App\Jobs\SendWikiNowSuspendedNotificationsJob;
 use App\Notifications\WikiNowSuspendedNotification;
 use App\ReviewSubmission;
@@ -54,7 +55,7 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
         WikiManager::factory()->for($this->user)->for($this->wiki)->create();
     }
 
-    private function createOneSuspensionInThePast(): void {
+    private function createOneExpirySuspensionInThePast(): void {
         $this->suspension = WikiSuspension::factory()->for($this->wiki)->create([
             'active_from' => now()->subDays(1),
         ]);
@@ -86,16 +87,29 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
 
     public function testGivenSuspensionActiveAndNoSubmissionNotificationSent(): void {
         $this->createWikiManagedByUser();
-        $this->createOneSuspensionInThePast();
+        $this->createOneExpirySuspensionInThePast();
         $this->job->handle();
 
         $this->assertOneNotificationSent();
     }
 
+    public function testGivenNotExpiryReasonSuspensionNoSubmissionNotificationSend(): void {
+        $this->createWikiManagedByUser();
+
+        $this->suspension = WikiSuspension::factory()->for($this->wiki)->create([
+            'active_from' => now()->subDays(1),
+            'reason' => WikiSuspensionReason::HP_VIOLATION,
+        ]);
+
+        $this->job->handle();
+
+        $this->assertNoNotificationsSentOrRecorded();
+    }
+
     // test we do send it if there is a submitted submission but opened after suspension
     public function testGivenSuspensionActiveAndSubmissionOpenedAfterSuspensionNotificationSent(): void {
         $this->createWikiManagedByUser();
-        $this->createOneSuspensionInThePast();
+        $this->createOneExpirySuspensionInThePast();
 
         ReviewSubmission::factory()->for($this->wiki)
             ->hasActions([
@@ -113,7 +127,7 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
     // test we don't send it if there is a submitted submission opened before suspension
     public function testGivenSuspensionActiveAndSubmissionOpenedBeforeSuspensionNotificationNotSent(): void {
         $this->createWikiManagedByUser();
-        $this->createOneSuspensionInThePast();
+        $this->createOneExpirySuspensionInThePast();
 
         ReviewSubmission::factory()->for($this->wiki)
             ->hasActions([
@@ -133,7 +147,7 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
     // test we don't send it if there is an in_review submission
     public function testGivenSuspensionActiveAndSubmissionPickedUpSuspensionNotificationNotSent(): void {
         $this->createWikiManagedByUser();
-        $this->createOneSuspensionInThePast();
+        $this->createOneExpirySuspensionInThePast();
 
         ReviewSubmission::factory()->for($this->wiki)
             ->hasActions([
@@ -155,7 +169,7 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
 
     public function testGivenSuspensionActiveAndNoSubmissionNotificationSentOnlyOnce(): void {
         $this->createWikiManagedByUser();
-        $this->createOneSuspensionInThePast();
+        $this->createOneExpirySuspensionInThePast();
 
         $this->job->handle();
         $this->job->handle();
