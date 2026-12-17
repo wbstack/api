@@ -19,6 +19,8 @@ class WikisController extends Controller {
             $submission = $wiki->pendingReviewSubmission;
             $wiki->setAttribute('has_pending_review', $submission !== null);
             $wiki->setAttribute('is_offline', $this->isWikiOffline($wiki));
+            // unset the pendingReviewSubmission relation to avoid exposing it in the JSON response
+            // https://laravel.com/php/docs/11.x/eloquent-serialization#relationships
             $wiki->unsetRelation('pendingReviewSubmission');
         });
 
