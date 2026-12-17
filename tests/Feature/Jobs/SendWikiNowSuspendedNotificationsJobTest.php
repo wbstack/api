@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature\Jobs;
 
 use App\Enums\ReviewSubmissionActionType;
@@ -37,7 +39,7 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
         parent::assertPostConditions();
     }
 
-    private function assertNoNotificationsSentOrRecorded() {
+    private function assertNoNotificationsSentOrRecorded(): void {
         Notification::assertNothingSent();
         $this->assertDatabaseCount('wiki_suspension_notification_records', 0);
     }
@@ -69,7 +71,7 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
         ]);
     }
 
-    public function testGivenNoSetupJobDoesntFailAndNoNotificationsSent() {
+    public function testGivenNoSetupJobDoesntFailAndNoNotificationsSent(): void {
         $this->job->handle();
 
         $this->assertNoNotificationsSentOrRecorded();

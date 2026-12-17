@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Jobs;
 
 use App\Enums\ReviewSubmissionActionType;
@@ -36,7 +38,7 @@ class SendWikiNowSuspendedNotificationsJob extends Job implements ShouldQueue {
         }
     }
 
-    private function notifyManagerOfWiki(Wiki $wiki, User $manager, WikiSuspension $suspension) {
+    private function notifyManagerOfWiki(Wiki $wiki, User $manager, WikiSuspension $suspension): void {
         DB::transaction(function () use ($manager, $wiki, $suspension) {
             $notificationRecord = new WikiSuspensionNotificationRecord();
             $notificationRecord->user_id = $manager->id;
@@ -70,7 +72,7 @@ class SendWikiNowSuspendedNotificationsJob extends Job implements ShouldQueue {
         return false;
     }
 
-    private function notifyWiki(Wiki $wiki) {
+    private function notifyWiki(Wiki $wiki): void {
         $suspension = $wiki->latestSuspension;
         if ($this->isNotActuallyOfflineForSomeSpecialCasingDueToSubmittedReview($wiki)) {
             return;
