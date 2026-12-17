@@ -60,7 +60,7 @@ class SendWikiNowSuspendedNotificationsJob extends Job implements ShouldQueue {
     private function isNotActuallyOfflineForSomeSpecialCasingDueToSubmittedReview(Wiki $wiki): bool {
         // TODO: should we also look at the creation time of the SUBMITTED action
         if ($wiki->pendingReviewSubmission?->created_at->isBefore($wiki->latestSuspension->active_from)) {
-            // while Wiki has active suspension it has a review submission made before the latest suspension
+            // while Wiki has an active suspension, it has a review submission made before the latest suspension
             return true;
         }
         if ($wiki->pendingReviewSubmission?->latestAction->type === ReviewSubmissionActionType::REVIEW_STARTED) {
