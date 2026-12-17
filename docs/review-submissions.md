@@ -38,7 +38,7 @@ Extract a valid laravel token from the `laravel_token` cookie in a logged in bro
 
 ```bash
 LARAVEL_TOKEN=thevalueofthetoken
-curl --insecure -X POST 'https://www.wbaas.dev/api/v1/review_submissions/1/actions' \
+curl -X POST 'https://api.wikibase.cloud/v1/review_submissions/1/actions' \
     -H "Cookie: laravel_token=$LARAVEL_TOKEN" \
     -H "Content-Type: application/json" \
     -d '{"type": "review_started"}' | jq
