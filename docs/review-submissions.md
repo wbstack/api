@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TD
-    A["POST /v1/review_submissions/{review_submission}/review_submission_actions"] --> B{"Authenticated?"}
+    A["POST /v1/review_submissions/{review_submission}/actions"] --> B{"Authenticated?"}
     B -- No --> U["401 Unauthorized"]
     B -- Yes --> C{"is_admin === 1?"}
     C -- No --> U
@@ -16,7 +16,7 @@ flowchart TD
     J --> K["201 Created<br/>data: new action"]
 ```
 
-`POST /v1/review_submissions/{review_submission}/review_submission_actions`
+`POST /v1/review_submissions/{review_submission}/actions`
 
 Requires an authenticated user with `is_admin === 1`.
 The admin does not need to be a wiki manager.
