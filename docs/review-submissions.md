@@ -31,3 +31,15 @@ Unauthenticated users and non-admins receive 401.
 
 Any different action type can follow any current action. The endpoint does not
 validate transition order apart from actions of the same type are rejected.
+
+### Create an action using `curl`
+
+Extract a valid laravel token from the `laravel_token` cookie in a logged in browser.
+
+```bash
+LARAVEL_TOKEN=thevalueofthetoken
+curl -X POST 'https://api.wikibase.cloud/v1/review_submissions/1/actions' \
+    -H "Cookie: laravel_token=$LARAVEL_TOKEN" \
+    -H "Content-Type: application/json" \
+    -d '{"type": "review_started"}' | jq
+```
