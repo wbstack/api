@@ -12,17 +12,21 @@ class WikisController extends Controller {
         $wikis = $request
             ->user()
             ->managesWikis()
-            ->with(['latestSuspension', 'pendingReviewSubmission.latestAction'])
+            ->withExists('pendingReviewSubmission as has_pending_review')
+            ->with('latestSuspension')
             ->get();
-
         $wikis->each(function ($wiki) {
-            $submission = $wiki->pendingReviewSubmission;
-            $wiki->setAttribute('has_pending_review', $submission !== null);
             $wiki->setAttribute('is_offline', $this->isWikiOffline($wiki));
-            // unset the pendingReviewSubmission relation to avoid exposing it in the JSON response
-            // https://laravel.com/php/docs/11.x/eloquent-serialization#relationships
-            $wiki->unsetRelation('pendingReviewSubmission');
         });
+
+        // $wikis->each(function ($wiki) {
+        //     $submission = $wiki->pendingReviewSubmission;
+        //     $wiki->setAttribute('has_pending_review', $submission !== null);
+        //     $wiki->setAttribute('is_offline', $this->isWikiOffline($wiki));
+        //     // unset the pendingReviewSubmission relation to avoid exposing it in the JSON response
+        //     // https://laravel.com/php/docs/11.x/eloquent-serialization#relationships
+        //     $wiki->unsetRelation('pendingReviewSubmission');
+        // });
 
         return response(
             [
