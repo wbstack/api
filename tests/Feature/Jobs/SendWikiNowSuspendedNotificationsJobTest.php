@@ -15,6 +15,7 @@ use App\Wiki;
 use App\WikiManager;
 use App\WikiSuspension;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Log;
 use Notification;
 use Tests\TestCase;
 
@@ -91,6 +92,37 @@ class SendWikiNowSuspendedNotificationsJobTest extends TestCase {
         $this->job->handle();
 
         $this->assertOneNotificationSent();
+    }
+
+    public function testUnverifiedManagerIsSkippedWithoutPreventingOtherNotifications(): void {
+        $this->wiki = Wiki::factory()->create();
+        $this->createOneExpirySuspensionInThePast();
+        $firstManager = User::factory()->create(['verified' => 1]);
+        $unverifiedManager = User::factory()->create(['verified' => 0]);
+        $lastManager = User::factory()->create(['verified' => 1]);
+        foreach ([$firstManager, $unverifiedManager, $lastManager] as $manager) {
+            WikiManager::factory()->for($manager)->for($this->wiki)->create();
+        }
+
+        Log::spy();
+        $this->job->handle();
+
+        Log::shouldHaveReceived('warning')->once()->with(
+            "Skipping now_suspended notification for User({$unverifiedManager->id}) - email address not verified",
+            ['user_id' => $unverifiedManager->id, 'wiki_id' => $this->wiki->id],
+        );
+        Notification::assertCount(2);
+        Notification::assertNotSentTo($unverifiedManager, WikiNowSuspendedNotification::class);
+        $this->assertDatabaseCount('wiki_suspension_notification_records', 2);
+        foreach ([$firstManager, $lastManager] as $manager) {
+            Notification::assertSentToTimes($manager, WikiNowSuspendedNotification::class, 1);
+            $this->assertDatabaseHas('wiki_suspension_notification_records', [
+                'user_id' => $manager->id,
+                'suspension_id' => $this->suspension->id,
+                'notification_type' => WikiNowSuspendedNotification::TYPE,
+                'status' => 'queued',
+            ]);
+        }
     }
 
     public function testGivenNotExpiryReasonSuspensionNoSubmissionNotificationSend(): void {
