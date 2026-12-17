@@ -31,7 +31,6 @@ class ReviewSubmissionActionController extends Controller {
             'type' => ['required', Rule::enum(ReviewSubmissionActionType::class)],
         ]);
 
-
         return DB::transaction(function () use ($request, $reviewSubmission) {
             $type = ReviewSubmissionActionType::from($request->input('type'));
             if ($reviewSubmission->latestAction?->type === $type) {
