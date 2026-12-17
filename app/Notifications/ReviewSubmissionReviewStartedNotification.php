@@ -3,14 +3,10 @@
 namespace App\Notifications;
 
 use App\Wiki;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class ReviewSubmissionReviewStartedNotification extends Notification implements ShouldQueue {
-    use Queueable;
-
+class ReviewSubmissionReviewStartedNotification extends Notification {
     private string $wikiSitename;
 
     private string $wikiDomain;

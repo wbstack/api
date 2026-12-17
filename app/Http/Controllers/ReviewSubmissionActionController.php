@@ -60,6 +60,5 @@ class ReviewSubmissionActionController extends Controller {
 
             return JsonResource::make($submissionAction)->additional(['success' => true]);
         });
-
     }
 }
