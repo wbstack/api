@@ -55,7 +55,7 @@ class SendWikiNowSuspendedNotificationsJob extends Job implements ShouldQueue {
         });
     }
 
-    // TODO: This logic is very similar to PlatformNginxWikiInfoController but we are unclear if froma business case they are similar.
+    // TODO: This logic is very similar to PlatformNginxWikiInfoController but we are unclear if from a business case they are similar.
     // consider if we want to DRY this out in future. e.g. by creating a Service or adding to the Wiki Model
     private function isNotActuallyOfflineForSomeSpecialCasingDueToSubmittedReview(Wiki $wiki): bool {
         // TODO: should we also look at the creation time of the SUBMITTED action
