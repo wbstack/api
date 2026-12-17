@@ -114,13 +114,4 @@ $router->group(['middleware' => ['throttle:45,1']], function () use ($router): v
             SubstituteBindings::class,
         ])
         ->only('index', 'show');
-
-    // TODO: remove after testing the email looks okay
-    Route::get('/notification', function () {
-        $wiki = Wiki::factory()->create();
-        $suspension = WikiSuspension::factory(['active_from' => CarbonImmutable::now()->addDays(7)])->create();
-
-        return (new WikiNowSuspendedNotification())
-            ->toMail(User::factory()->create());
-    });
 });
