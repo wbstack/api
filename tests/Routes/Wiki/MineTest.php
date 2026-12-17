@@ -4,11 +4,14 @@ namespace Tests\Routes\Wiki\Managers;
 
 use App\Enums\ReviewSubmissionActionType;
 use App\Enums\UserRole;
+use App\Enums\WikiSuspensionReason;
 use App\ReviewSubmission;
 use App\User;
 use App\Wiki;
 use App\WikiManager;
 use App\WikiSuspension;
+use Carbon\CarbonImmutable;
+use Generator;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Config;
 use Tests\Routes\Traits\OptionsRequestAllowed;
@@ -110,5 +113,61 @@ class MineTest extends TestCase {
                     'is_active' => true,
                 ]],
             ]]);
+    }
+
+    /**
+     * @return Generator<string, array{?string, ?string, ?ReviewSubmissionActionType, WikiSuspensionReason, bool}>
+     */
+    public static function provideWikiOfflineStatusCases(): Generator {
+        $automatic = WikiSuspensionReason::AUTOMATIC_EXPIRY;
+        yield 'no suspension' => [null, null, null, $automatic, false];
+        yield 'no suspension with review' => [null, '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, $automatic, false];
+        yield 'scheduled suspension' => ['2026-11-23 12:00:00', null, null, $automatic, false];
+        yield 'suspension starts now' => ['2026-11-22 12:00:00', null, null, $automatic, true];
+        yield 'active suspension without review' => ['2026-11-20 12:00:00', null, null, $automatic, true];
+        yield 'submitted before expiry' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, $automatic, false];
+        yield 'submitted at expiry' => ['2026-11-20 12:00:00', '2026-11-20 12:00:00', ReviewSubmissionActionType::SUBMITTED, $automatic, true];
+        yield 'submitted after expiry' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::SUBMITTED, $automatic, true];
+        yield 'review started after expiry' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::REVIEW_STARTED, $automatic, false];
+        yield 'review started at expiry' => ['2026-11-20 12:00:00', '2026-11-20 12:00:00', ReviewSubmissionActionType::REVIEW_STARTED, $automatic, false];
+        yield 'closed review' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::APPROVED, $automatic, true];
+        yield 'other reason submitted before suspension' => ['2026-11-20 12:00:00', '2026-11-19 12:00:00', ReviewSubmissionActionType::SUBMITTED, WikiSuspensionReason::TOU_VIOLATION, false];
+        yield 'other reason submitted after suspension' => ['2026-11-20 12:00:00', '2026-11-21 12:00:00', ReviewSubmissionActionType::SUBMITTED, WikiSuspensionReason::TOU_VIOLATION, true];
+    }
+
+    /**
+     * @dataProvider provideWikiOfflineStatusCases
+     */
+    public function testMineIncludesWikiOfflineStatus(
+        ?string $activeFrom,
+        ?string $submittedAt,
+        ?ReviewSubmissionActionType $action,
+        WikiSuspensionReason $reason,
+        bool $offline,
+    ): void {
+        $this->travelTo(CarbonImmutable::parse('2026-11-22 12:00:00'));
+        $user = User::factory()->create(['verified' => true]);
+        $wiki = Wiki::factory()->create();
+        WikiManager::factory()->create(['wiki_id' => $wiki->id, 'user_id' => $user->id]);
+
+        if ($activeFrom !== null) {
+            WikiSuspension::factory()->for($wiki)->create(['active_from' => $activeFrom, 'reason' => $reason]);
+        }
+        if ($action !== null) {
+            $submission = ReviewSubmission::factory()
+                ->for($wiki)
+                ->hasActions(['type' => ReviewSubmissionActionType::SUBMITTED]);
+            if ($action !== ReviewSubmissionActionType::SUBMITTED) {
+                $submission = $submission->hasActions(['type' => $action]);
+            }
+            $submission->create(['created_at' => $submittedAt]);
+        }
+
+        $this->actingAs($user, 'api')
+            ->postJson($this->route)
+            ->assertOk()
+            ->assertJsonStructure(['wikis' => [['is_offline']]])
+            ->assertJsonPath('wikis.0.has_pending_review', in_array($action, [ReviewSubmissionActionType::SUBMITTED, ReviewSubmissionActionType::REVIEW_STARTED], true))
+            ->assertJsonPath('wikis.0.is_offline', $offline);
     }
 }
