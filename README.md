@@ -111,6 +111,12 @@ docker compose exec api vendor/bin/phpunit --filter DeleteWikiJobTest::testDelet
 docker compose exec api vendor/bin/pint --test -v
 ```
 
+### Mailpit
+
+For testing email sending locally you can use mailpit which is included in `docker-compose.yml`.
+The interface is exposed at http://localhost:8025
+
+
 #### Debugging
 
 If you get a CORS error from an API when testing, it might be due to an exception internally, resulting in a 500 response with no CORS.

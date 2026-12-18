@@ -7,6 +7,7 @@ use App\Notifications\ComplaintNotification;
 use App\Rules\ReCaptchaValidation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Tests\TestCase;
@@ -65,17 +66,12 @@ class SendMessageTest extends TestCase {
 
     public function testRecordOnMailFail() {
         $this->mockReCaptchaValidation();
+        Mail::expects('mailer')
+            ->andThrow(new TransportException('Simulated mail failure'));
 
-        $data = $this->postDataTemplateFilled;
+        $response = $this->json('POST', $this->route, $this->postDataTemplateFilled);
 
-        try {
-            $response = $this->json('POST', $this->route, $data);
-        } catch (TransportException $e) {
-            return;
-        }
-
-        $this->assertNotEquals($response->status(), 200);
-
+        $response->assertServerError();
         $this->assertComplaintRecorded();
         $this->assertComplaintNotMarkedAsDispatched();
     }
