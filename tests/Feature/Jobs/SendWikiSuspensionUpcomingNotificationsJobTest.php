@@ -6,6 +6,7 @@ namespace Tests\Feature\Jobs;
 
 use App\Enums\ReviewSubmissionActionType;
 use App\Enums\UserRole;
+use App\Enums\WikiSuspensionReason;
 use App\Jobs\SendWikiSuspensionUpcomingNotificationsJob;
 use App\Notifications\WikiSuspensionUpcomingNotification;
 use App\ReviewSubmission;
@@ -17,6 +18,7 @@ use App\WikiSuspensionNotificationRecord;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Notification;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -55,12 +57,21 @@ class SendWikiSuspensionUpcomingNotificationsJobTest extends TestCase {
         $this->assertDatabaseCount('wiki_suspension_notification_records', 0);
     }
 
-    public function testGivenSuspensionActiveWithinNoticeWindowAndNoSubmissionNotificationSent(): void {
+    public static function provideExpiryReasons(): array {
+        return [
+            'automatic expiry' => [WikiSuspensionReason::AUTOMATIC_EXPIRY],
+            'manual expiry' => [WikiSuspensionReason::MANUAL_EXPIRY],
+        ];
+    }
+
+    #[DataProvider('provideExpiryReasons')]
+    public function testGivenSuspensionActiveWithinNoticeWindowAndNoSubmissionNotificationSent(WikiSuspensionReason $reason): void {
         $user = User::factory(['verified' => 1])->create();
         $wiki = Wiki::factory()->create();
         WikiManager::factory()->for($user)->for($wiki)->create();
         $suspension = WikiSuspension::factory()->for($wiki)->create([
             'active_from' => now()->addDays(13),
+            'reason' => $reason,
         ]);
 
         Notification::fake();
@@ -76,6 +87,39 @@ class SendWikiSuspensionUpcomingNotificationsJobTest extends TestCase {
             'suspension_id' => $suspension->id,
             'notification_type' => WikiSuspensionUpcomingNotification::TYPE,
             'status' => 'queued',
+        ]);
+    }
+
+    public static function provideNonExpiryReasons(): array {
+        return [
+            'terms of use violation' => [WikiSuspensionReason::TOU_VIOLATION],
+            'hosting policy violation' => [WikiSuspensionReason::HP_VIOLATION],
+        ];
+    }
+
+    #[DataProvider('provideNonExpiryReasons')]
+    public function testGivenLatestSuspensionReasonNotExpiryNotificationNotSent(WikiSuspensionReason $reason): void {
+        $user = User::factory(['verified' => 1])->create();
+        $wiki = Wiki::factory()->create();
+        WikiManager::factory()->for($user)->for($wiki)->create();
+        WikiSuspension::factory()->for($wiki)->create([
+            'active_from' => CarbonImmutable::now()->addDays(13),
+            'reason' => WikiSuspensionReason::AUTOMATIC_EXPIRY,
+        ]);
+        WikiSuspension::factory()->for($wiki)->create([
+            'active_from' => CarbonImmutable::now()->addDays(13),
+            'reason' => $reason,
+        ]);
+
+        Notification::fake();
+        $job = (new SendWikiSuspensionUpcomingNotificationsJob())->withFakeQueueInteractions();
+
+        $job->handle();
+
+        $job->assertNotFailed();
+        Notification::assertNotSentTo($user, WikiSuspensionUpcomingNotification::class);
+        $this->assertDatabaseMissing('wiki_suspension_notification_records', [
+            'user_id' => $user->id,
         ]);
     }
 
